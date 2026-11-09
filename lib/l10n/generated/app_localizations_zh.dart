@@ -891,6 +891,9 @@ class AppL10nZh extends AppL10n {
   String get authAccountDeleted => '你的账号已被删除。';
 
   @override
+  String get authPasswordChanged => '密码已修改，请重新登录。';
+
+  @override
   String get authSessionEnded => '登录已失效，请重新登录。';
 
   @override

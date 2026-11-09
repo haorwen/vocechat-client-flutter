@@ -269,6 +269,7 @@
 
   "authKickedFromOtherDevice": "Sessão encerrada: sua conta acabou de entrar em outro dispositivo.",
   "authAccountDeleted": "Sua conta foi excluída.",
+  "authPasswordChanged": "Sua senha foi alterada. Faça login novamente.",
   "authSessionEnded": "Sua sessão foi encerrada. Faça login novamente.",
 
   "chatListMarkRead": "Marcar como lida",

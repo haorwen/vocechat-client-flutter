@@ -6,7 +6,7 @@ part of 'message_dispatcher.dart';
 // RiverpodGenerator
 // **************************************************************************
 
-String _$messageDispatcherHash() => r'b93e465f151f0d1055044d11ba51efee591e08a2';
+String _$messageDispatcherHash() => r'0173d833068b78a346ba4519c1f63afd1e5e991d';
 
 /// Long-lived listener that routes every incoming SSE chat event to:
 ///   1. the conversations list (so previews update on the left),

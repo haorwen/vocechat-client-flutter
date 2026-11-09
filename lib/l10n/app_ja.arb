@@ -269,6 +269,7 @@
 
   "authKickedFromOtherDevice": "ログアウトしました：あなたのアカウントが別のデバイスでログインしました。",
   "authAccountDeleted": "あなたのアカウントは削除されました。",
+  "authPasswordChanged": "パスワードが変更されました。再度ログインしてください。",
   "authSessionEnded": "セッションが終了しました。再度ログインしてください。",
 
   "chatListMarkRead": "既読にする",

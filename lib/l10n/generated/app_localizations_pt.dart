@@ -891,6 +891,9 @@ class AppL10nPt extends AppL10n {
   String get authAccountDeleted => 'Sua conta foi excluída.';
 
   @override
+  String get authPasswordChanged => 'Sua senha foi alterada. Faça login novamente.';
+
+  @override
   String get authSessionEnded => 'Sua sessão foi encerrada. Faça login novamente.';
 
   @override

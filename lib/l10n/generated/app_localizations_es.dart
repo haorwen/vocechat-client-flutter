@@ -891,6 +891,9 @@ class AppL10nEs extends AppL10n {
   String get authAccountDeleted => 'Tu cuenta ha sido eliminada.';
 
   @override
+  String get authPasswordChanged => 'Tu contraseña ha cambiado. Inicia sesión de nuevo.';
+
+  @override
   String get authSessionEnded => 'Tu sesión ha finalizado. Inicia sesión de nuevo.';
 
   @override

@@ -386,6 +386,7 @@
 
   "authKickedFromOtherDevice": "Signed out: your account just signed in on another device.",
   "authAccountDeleted": "Your account has been deleted.",
+  "authPasswordChanged": "Your password has changed. Please sign in again.",
   "authSessionEnded": "Your session ended. Please sign in again.",
 
   "chatListMarkRead": "Mark as read",

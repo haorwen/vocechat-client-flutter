@@ -141,6 +141,67 @@ Future<void> waitFor(bool Function() condition) async {
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
 
+  test('password kick stops reconnecting before local logout completes',
+      () async {
+    final server = await HttpServer.bind(InternetAddress.loopbackIPv4, 0);
+    final sockets = <WebSocket>[];
+    var connections = 0;
+    server.listen((request) async {
+      connections++;
+      final socket = await WebSocketTransformer.upgrade(request);
+      sockets.add(socket);
+      socket.add(jsonEncode({'type': 'kick', 'reason': 'password_changed'}));
+      await socket.close();
+    });
+    final client = VoceSseClient(
+        baseUrl: 'http://127.0.0.1:${server.port}', apiKey: 'revoked');
+    final events = <ChatEvent>[];
+    final subscription = client.events().listen(events.add);
+    addTearDown(() async {
+      client.dispose();
+      await subscription.cancel();
+      for (final socket in sockets) {
+        await socket.close();
+      }
+      await server.close(force: true);
+    });
+    await waitFor(() => events.any((e) => e is ChatEventKick));
+    await Future<void>.delayed(const Duration(milliseconds: 1200));
+    expect(connections, 1);
+    expect(events.whereType<ChatEventKick>().single.reason, 'password_changed');
+  });
+
+  test('a rejected unexpired WebSocket token revalidates the session',
+      () async {
+    final server = await HttpServer.bind(InternetAddress.loopbackIPv4, 0);
+    var revalidations = 0;
+    var connections = 0;
+    server.listen((request) async {
+      connections++;
+      request.response.statusCode = 401;
+      await request.response.close();
+    });
+    late VoceSseClient client;
+    client = VoceSseClient(
+      baseUrl: 'http://127.0.0.1:${server.port}',
+      apiKey: 'revoked-but-unexpired',
+      onUnauthorized: () async {
+        revalidations++;
+        // A rejected renewal clears auth and disposes the real provider.
+        client.dispose();
+      },
+    );
+    final subscription = client.events().listen((_) {});
+    addTearDown(() async {
+      client.dispose();
+      await subscription.cancel();
+      await server.close(force: true);
+    });
+    await waitFor(() => revalidations == 1);
+    await Future<void>.delayed(const Duration(milliseconds: 1200));
+    expect(connections, 1);
+  });
+
   for (final missing in [false, true]) {
     test(
         'temporary credential ${missing ? 'absence' : 'errors'} recover without invalidation',

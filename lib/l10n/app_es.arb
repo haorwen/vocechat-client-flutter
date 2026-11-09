@@ -269,6 +269,7 @@
 
   "authKickedFromOtherDevice": "Sesión cerrada: tu cuenta acaba de iniciar sesión en otro dispositivo.",
   "authAccountDeleted": "Tu cuenta ha sido eliminada.",
+  "authPasswordChanged": "Tu contraseña ha cambiado. Inicia sesión de nuevo.",
   "authSessionEnded": "Tu sesión ha finalizado. Inicia sesión de nuevo.",
 
   "chatListMarkRead": "Marcar como leído",

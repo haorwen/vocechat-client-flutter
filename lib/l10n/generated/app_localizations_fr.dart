@@ -891,6 +891,9 @@ class AppL10nFr extends AppL10n {
   String get authAccountDeleted => 'Votre compte a été supprimé.';
 
   @override
+  String get authPasswordChanged => 'Votre mot de passe a été modifié. Veuillez vous reconnecter.';
+
+  @override
   String get authSessionEnded => 'Votre session a expiré. Veuillez vous reconnecter.';
 
   @override

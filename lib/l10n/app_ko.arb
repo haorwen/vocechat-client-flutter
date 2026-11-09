@@ -269,6 +269,7 @@
 
   "authKickedFromOtherDevice": "로그아웃되었습니다: 다른 기기에서 계정에 로그인했습니다.",
   "authAccountDeleted": "계정이 삭제되었습니다.",
+  "authPasswordChanged": "비밀번호가 변경되었습니다. 다시 로그인해 주세요.",
   "authSessionEnded": "세션이 종료되었습니다. 다시 로그인해 주세요.",
 
   "chatListMarkRead": "읽음으로 표시",

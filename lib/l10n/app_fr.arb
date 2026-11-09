@@ -269,6 +269,7 @@
 
   "authKickedFromOtherDevice": "Déconnecté : votre compte vient de se connecter sur un autre appareil.",
   "authAccountDeleted": "Votre compte a été supprimé.",
+  "authPasswordChanged": "Votre mot de passe a été modifié. Veuillez vous reconnecter.",
   "authSessionEnded": "Votre session a expiré. Veuillez vous reconnecter.",
 
   "chatListMarkRead": "Marquer comme lu",

@@ -1775,6 +1775,12 @@ abstract class AppL10n {
   /// **'Your account has been deleted.'**
   String get authAccountDeleted;
 
+  /// No description provided for @authPasswordChanged.
+  ///
+  /// In en, this message translates to:
+  /// **'Your password has changed. Please sign in again.'**
+  String get authPasswordChanged;
+
   /// No description provided for @authSessionEnded.
   ///
   /// In en, this message translates to:

@@ -891,6 +891,9 @@ class AppL10nKo extends AppL10n {
   String get authAccountDeleted => '계정이 삭제되었습니다.';
 
   @override
+  String get authPasswordChanged => '비밀번호가 변경되었습니다. 다시 로그인해 주세요.';
+
+  @override
   String get authSessionEnded => '세션이 종료되었습니다. 다시 로그인해 주세요.';
 
   @override

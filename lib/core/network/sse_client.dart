@@ -52,6 +52,7 @@ class VoceSseClient {
     required String apiKey,
     int? initialAfterMid,
     this.refreshToken,
+    this.onUnauthorized,
     this.preferInlineParsing,
     this.onStatus,
   })  : _apiKey = apiKey,
@@ -68,6 +69,10 @@ class VoceSseClient {
   /// the WebSocket URL is built. Returning null means "no change / renew
   /// failed; continue with current key".
   final Future<String?> Function()? refreshToken;
+
+  /// Revalidate the session when a disconnected device returns with an
+  /// unexpired token that the server has since revoked.
+  final Future<void> Function()? onUnauthorized;
 
   /// The access token used in the WebSocket query string and header. Mutated
   /// by [refreshToken] on every connect so reconnects always use a fresh key.
@@ -101,6 +106,7 @@ class VoceSseClient {
   /// Set when the consumer (provider dispose) tears us down explicitly —
   /// suppresses any in-flight reconnect schedules.
   bool _disposed = false;
+  bool _sessionEnded = false;
 
   /// Returns a broadcast [Stream<ChatEvent>] with auto-reconnect.
   Stream<ChatEvent> events() {
@@ -123,13 +129,17 @@ class VoceSseClient {
 
   Future<void> _connect(
       StreamController<ChatEvent> controller, Duration currentDelay) async {
-    if (_disposed || controller.isClosed) return;
+    if (_disposed || _sessionEnded || controller.isClosed) return;
 
     // Capture the generation this attempt belongs to. _cleanup() bumps
     // _generation, so any callback below that fires after a teardown sees a
     // mismatch and bails — no stale reconnect chains.
     final myGen = _generation;
-    bool isStale() => _disposed || controller.isClosed || myGen != _generation;
+    bool isStale() =>
+        _disposed ||
+        _sessionEnded ||
+        controller.isClosed ||
+        myGen != _generation;
 
     onStatus?.call(SseStatus.connecting);
     WebSocket socket;
@@ -161,6 +171,16 @@ class VoceSseClient {
       });
     } catch (e) {
       if (isStale()) return;
+      if (e is WebSocketException &&
+          e.httpStatusCode == 401 &&
+          onUnauthorized != null) {
+        try {
+          await onUnauthorized!().timeout(_kConnectTimeout);
+        } catch (error) {
+          AppLog.w(LogTag.sse, () => 'Session revalidation deferred: $error');
+        }
+        if (isStale()) return;
+      }
       AppLog.w(LogTag.sse, () => 'SSE connection preparation failed: $e');
       _scheduleReconnect(controller, currentDelay);
       return;
@@ -244,19 +264,31 @@ class VoceSseClient {
           }
           if (chatEvent is ChatEventReady) onStatus?.call(SseStatus.connected);
           controller.add(chatEvent);
+          if (chatEvent is ChatEventKick) {
+            // A terminal event must stop the watchdog and reconnect timers
+            // even while the consumer is still clearing secure storage.
+            _sessionEnded = true;
+            _cleanup();
+          }
         }).catchError((Object e) {
           AppLog.w(LogTag.sse, () => 'SSE frame failed: $e');
         });
       },
       onError: (e) {
         AppLog.w(LogTag.sse, () => '⚠️ SSE socket error: $e');
-        if (isStale()) return;
-        _scheduleReconnect(controller, currentDelay);
+        unawaited(frames.then((_) {
+          if (isStale()) return;
+          _scheduleReconnect(controller, currentDelay);
+        }));
       },
       onDone: () {
         AppLog.w(LogTag.sse, () => '🔌 SSE socket closed');
-        if (isStale()) return;
-        _scheduleReconnect(controller, currentDelay);
+        // A server can send a kick and close immediately. Drain queued frames
+        // before invalidating this generation, or the kick itself is dropped.
+        unawaited(frames.then((_) {
+          if (isStale()) return;
+          _scheduleReconnect(controller, currentDelay);
+        }));
       },
       cancelOnError: false,
     );
@@ -277,7 +309,7 @@ class VoceSseClient {
 
   void _scheduleReconnect(
       StreamController<ChatEvent> controller, Duration delay) {
-    if (_disposed || controller.isClosed) return;
+    if (_disposed || _sessionEnded || controller.isClosed) return;
     _cleanup();
     onStatus?.call(SseStatus.reconnecting);
     final generation = _generation;
@@ -420,6 +452,11 @@ Stream<ChatEvent> sseEvents(Ref ref) {
         apiKey: tokens.accessToken,
         initialAfterMid: cursor,
         refreshToken: refreshToken,
+        onUnauthorized: () async {
+          if (!disposed) {
+            await ref.read(authControllerProvider.notifier).renewIfPossible();
+          }
+        },
         onStatus: setStatus,
       );
       subscription = client!.events().listen((event) {

@@ -6,7 +6,7 @@ part of 'sse_client.dart';
 // RiverpodGenerator
 // **************************************************************************
 
-String _$sseEventsHash() => r'dd1942f65a7cfc8918d373cafd56a4f7b18530e8';
+String _$sseEventsHash() => r'be7b14ab3b4acd66dd9777d3c0253c0e2c0b1c2d';
 
 /// See also [sseEvents].
 @ProviderFor(sseEvents)

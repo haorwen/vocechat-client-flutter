@@ -446,14 +446,15 @@ class MessageDispatcher extends _$MessageDispatcher {
   /// Known reasons (from the Rust server source):
   ///   - `login_from_other_device` — same account signed in elsewhere
   ///   - `delete_user` — account deleted by admin
+  ///   - `password_changed` — all sessions revoked after a password change
   ///   - other strings should still result in logout (fail-safe)
   void _handleKick(String? reason) {
     AppLog.w(LogTag.sse, () => '👢 SSE kick received: reason=$reason');
     ref.read(kickReasonProvider.notifier).set(reason);
-    // Fire-and-forget logout: tokens get wiped, auth state flips to
-    // unauthenticated, and the GoRouter redirect chain sends the user to
-    // /login. The SSE provider will tear down on its own when auth flips.
-    Future.microtask(() => ref.read(authControllerProvider.notifier).logout());
+    // The server already revoked this session. Do not wait for another HTTP
+    // request (or try to renew revoked tokens) before clearing it locally.
+    Future.microtask(() =>
+        ref.read(authControllerProvider.notifier).logout(notifyServer: false));
   }
 
   /// Dispatch a reaction-type chat message:

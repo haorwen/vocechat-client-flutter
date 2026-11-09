@@ -659,14 +659,16 @@ class AuthController extends _$AuthController {
   /// The [AccountConfig] entry itself is kept (not removed) so it still
   /// appears in the account switcher for a quick re-login — mirroring how a
   /// signed-out browser tab still remembers "who" was signed in.
-  Future<void> logout() async {
+  Future<void> logout({bool notifyServer = true}) async {
     _authOperation = Object();
     _profileRequest = Object();
     ref.read(authRestoreFailureProvider.notifier).state = null;
-    try {
-      await ref.read(authApiProvider).logout();
-    } catch (_) {
-      // Best-effort — always clear locally
+    if (notifyServer) {
+      try {
+        await ref.read(authApiProvider).logout();
+      } catch (_) {
+        // Best-effort — always clear locally
+      }
     }
 
     final account = _currentAccount();

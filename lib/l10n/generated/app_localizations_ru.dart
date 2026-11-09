@@ -891,6 +891,9 @@ class AppL10nRu extends AppL10n {
   String get authAccountDeleted => 'Ваш аккаунт был удалён.';
 
   @override
+  String get authPasswordChanged => 'Пароль изменён. Войдите снова.';
+
+  @override
   String get authSessionEnded => 'Сессия завершена. Пожалуйста, войдите снова.';
 
   @override

@@ -22,6 +22,7 @@ import '../../auth/presentation/account_switcher_sheet.dart';
 import '../../channels/application/conversation_providers.dart';
 import '../../messages/data/message_cache.dart';
 import '../../messages/application/chat_controller.dart';
+import '../../messages/application/message_dispatcher.dart';
 import '../../messages/application/reactions_provider.dart';
 import '../application/app_info_provider.dart';
 import '../application/server_version_provider.dart';
@@ -845,9 +846,15 @@ class _MyAccountPaneState extends ConsumerState<_MyAccountPane> {
             oldPassword: oldCtrl.text,
             newPassword: newCtrl.text,
           );
-      _showSuccess(l.accountPasswordChanged);
+      // The kick can arrive before this HTTP response. If this screen is
+      // still mounted, also end the session without relying on that event.
+      if (!mounted) return;
+      ref.read(kickReasonProvider.notifier).set('password_changed');
+      await ref
+          .read(authControllerProvider.notifier)
+          .logout(notifyServer: false);
     } catch (e) {
-      _showError(e);
+      if (mounted) _showError(e);
     }
   }
 

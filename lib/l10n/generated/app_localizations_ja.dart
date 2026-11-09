@@ -891,6 +891,9 @@ class AppL10nJa extends AppL10n {
   String get authAccountDeleted => 'あなたのアカウントは削除されました。';
 
   @override
+  String get authPasswordChanged => 'パスワードが変更されました。再度ログインしてください。';
+
+  @override
   String get authSessionEnded => 'セッションが終了しました。再度ログインしてください。';
 
   @override
