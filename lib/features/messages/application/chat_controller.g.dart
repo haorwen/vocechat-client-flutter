@@ -6,7 +6,7 @@ part of 'chat_controller.dart';
 // RiverpodGenerator
 // **************************************************************************
 
-String _$chatControllerHash() => r'890370b7003045f9f55738081912a7f882f1645f';
+String _$chatControllerHash() => r'53ddd1b71a87b76b08881e6798c37fcca79c2f36';
 
 /// Copied from Dart SDK
 class _SystemHash {

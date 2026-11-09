@@ -244,6 +244,10 @@ sealed class ChatEvent with _$ChatEvent {
 
   const factory ChatEvent.chat({required ChatMessage message}) = ChatEventChat;
 
+  /// The server deleted all messages up to this inclusive boundary.
+  const factory ChatEvent.messagesCleared({required int latestDeletedMid}) =
+      ChatEventMessagesCleared;
+
   const factory ChatEvent.kick({String? reason}) = ChatEventKick;
 
   const factory ChatEvent.usersSnapshot({
@@ -311,7 +315,21 @@ ChatEvent parseSseEvent(String eventType, String rawData) {
       case 'chat':
         final map = _decodeMap(rawData);
         if (map != null) {
+          // The server currently has only one command (clear). Its nested
+          // union serializes as {type: command}, with no inner discriminator.
+          // It is persisted and may be replayed to the clearing admin.
+          final detail = map['detail'];
+          if (detail is Map && detail['type'] == 'command') {
+            return ChatEvent.messagesCleared(
+                latestDeletedMid: (map['mid'] as num).toInt());
+          }
           return ChatEvent.chat(message: ChatMessage.fromJson(map));
+        }
+      case 'message_cleared':
+        final map = _decodeMap(rawData);
+        final mid = map?['latest_deleted_mid'];
+        if (mid is num && mid >= 0) {
+          return ChatEvent.messagesCleared(latestDeletedMid: mid.toInt());
         }
       case 'kick':
         final decoded = _decodeMap(rawData) ?? {};

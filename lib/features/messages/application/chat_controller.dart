@@ -19,6 +19,7 @@ import '../data/message_api.dart';
 import '../data/attachment_preparer.dart';
 import '../data/message_cache.dart';
 import '../domain/message_models.dart';
+import '../domain/history_reconciliation.dart';
 import '../domain/message_status.dart';
 
 part 'chat_controller.g.dart';
@@ -503,7 +504,7 @@ class ChatController extends _$ChatController {
       final drained = _drainPending(cached);
       _recoveryFloorMid ??= _recentHistoryFloor(cached);
       _publish(drained);
-      unawaited(_backgroundRefresh(cache, recoverGap: _refreshAfterBuild));
+      unawaited(_backgroundRefresh(cache, recoverGap: true));
       _refreshAfterBuild = false;
       // Persist restored anchors and remove filtered rows from the snapshot.
       if (!listEquals(cachedRaw, _messages)) {
@@ -572,10 +573,29 @@ class ChatController extends _$ChatController {
     int? beforeMid;
     try {
       while (generation == _generation) {
+        final known = _messages ?? const <ChatMessage>[];
+        final throughMid =
+            known.fold<int>(0, (mid, m) => m.mid > mid ? m.mid : mid);
         final freshRaw = await ref
             .read(messageApiProvider)
             .getHistory(target, beforeMid: beforeMid, limit: _initialLimit);
-        if (generation != _generation || freshRaw.isEmpty) return;
+        if (generation != _generation) return;
+        final missing = missingHistoryMids(known, freshRaw,
+            limit: _initialLimit, throughMid: throughMid, beforeMid: beforeMid);
+        // Only a successful response is authoritative. Network errors keep
+        // offline history; empty/short pages remove records deleted offline.
+        for (final mid in missing) {
+          await _cache?.deleteMid(target, mid);
+          if (generation != _generation) return;
+        }
+        if (missing.isNotEmpty) {
+          _deletedMids.addAll(missing);
+          _publish((_messages ?? const <ChatMessage>[])
+              .where((m) => !missing.contains(m.mid))
+              .toList());
+          _persist();
+        }
+        if (freshRaw.isEmpty) return;
         final fresh = freshRaw
             .where((m) => m.detail is! ReactionMessageDetail)
             .toList(growable: false);

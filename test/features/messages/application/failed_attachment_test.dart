@@ -55,7 +55,10 @@ void main() {
                   ? {'path': 'photo.jpg'}
                   : request.method == 'POST'
                       ? 100
-                      : []));
+                      : cache.rows
+                          .where((m) => m.mid > 0)
+                          .map((m) => m.toJson())
+                          .toList()));
     }));
     container = ProviderContainer(overrides: [
       messageCacheProvider.overrideWith((ref) async => cache),

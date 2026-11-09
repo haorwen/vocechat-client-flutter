@@ -174,7 +174,7 @@ final conversationsRefreshingProvider =
 );
 
 typedef _$ConversationsRefreshing = Notifier<bool>;
-String _$conversationsHash() => r'00862a5f6b23882fc53cfc525e2a9ba0dd789cdf';
+String _$conversationsHash() => r'6cabbde7c9b270dccf725b8708d004e8e5dc228a';
 
 /// See also [Conversations].
 @ProviderFor(Conversations)

@@ -74,14 +74,16 @@ void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
 
   Future<ProviderContainer> setup(MemoryCache cache,
-      {List<ChatMessage> history = const [], int? channelSeconds}) async {
+      {List<ChatMessage>? history, int? channelSeconds}) async {
     final dio = Dio();
     dio.interceptors.add(InterceptorsWrapper(onRequest: (options, handler) {
       handler.resolve(Response<dynamic>(
           requestOptions: options,
           data: options.method == 'POST'
               ? 100
-              : history.map((m) => m.toJson()).toList()));
+              : (history ?? cache.rows.where((m) => m.mid > 0))
+                  .map((m) => m.toJson())
+                  .toList()));
     }));
     final container = ProviderContainer(overrides: [
       messageCacheProvider.overrideWith((ref) async => cache),
@@ -202,6 +204,7 @@ void main() {
       () async {
     final cache = MemoryCache([message(1), message(2)]);
     final container = await setup(cache, history: [
+      message(1),
       message(2,
           seconds: 1, createdAt: DateTime.now().millisecondsSinceEpoch - 2000)
     ]);

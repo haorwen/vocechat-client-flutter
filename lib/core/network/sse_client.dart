@@ -231,8 +231,13 @@ class VoceSseClient {
             if (isStale()) return;
           }
 
-          if (chatEvent is ChatEventChat) {
-            final mid = chatEvent.message.mid;
+          final mid = switch (chatEvent) {
+            ChatEventChat(:final message) => message.mid,
+            ChatEventMessagesCleared(:final latestDeletedMid) =>
+              latestDeletedMid,
+            _ => null,
+          };
+          if (mid != null) {
             if (mid > 0 && (_highWaterMid == null || mid > _highWaterMid!)) {
               _highWaterMid = mid;
             }

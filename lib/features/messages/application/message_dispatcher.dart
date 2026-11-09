@@ -46,6 +46,8 @@ class MessageDispatcher extends _$MessageDispatcher {
 
   @override
   void build() {
+    var active = true;
+    ref.onDispose(() => active = false);
     ref.listen(sseEventsProvider, (_, next) {
       next.whenData((event) {
         if (event is ChatEventConnectionOpened) {
@@ -53,6 +55,37 @@ class MessageDispatcher extends _$MessageDispatcher {
           _pendingPersistence = _pendingPersistence.then((_) {
             _persistenceFailed = false;
           });
+          return;
+        }
+        if (event is ChatEventMessagesCleared) {
+          final cache = ref.read(messageCacheProvider).valueOrNull;
+          if (cache == null) return;
+          cache.markMessagesCleared(event.latestDeletedMid);
+          _pendingPersistence = _pendingPersistence.then((_) async {
+            try {
+              await cache.clearMessagesThrough(event.latestDeletedMid);
+              if (!active ||
+                  ref.read(messageCacheProvider).valueOrNull != cache) {
+                return;
+              }
+              ref.invalidate(chatControllerProvider);
+              ref.invalidate(conversationsProvider);
+              ref.invalidate(reactionsProvider);
+              ref.invalidate(cacheUsageBytesProvider);
+            } catch (error) {
+              _persistenceFailed = true;
+              AppLog.w(LogTag.sse,
+                  () => 'Message clear will retry on history refresh: $error');
+            }
+          });
+          return;
+        }
+        if (event is ChatEventReady) {
+          // Clear broadcasts are transient; an offline device must validate
+          // cached previews against server history when it reconnects.
+          if (ref.exists(conversationsProvider)) {
+            unawaited(ref.read(conversationsProvider.notifier).refresh());
+          }
           return;
         }
         if (event is ChatEventChat) {
