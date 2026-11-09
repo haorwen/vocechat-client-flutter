@@ -1,6 +1,12 @@
 # VoceChat Changelog
 
-Changes since 0.3.29+29, through 0.3.37+37. Dates reflect version commits (UTC+8).
+Changes since 0.3.29+29, through 0.3.38+38. Dates reflect version commits (UTC+8).
+
+## 0.3.38 (2026-11-09)
+
+- Sign out after an administrator resets your password or you change it yourself, and show a prompt to sign in again. Revalidate disconnected sessions when they reconnect.
+- Fix missed sign-out events when the server closes the connection immediately after sending them.
+- Keep cleared chat history, conversation previews, and local message caches in sync across devices and after reconnecting.
 
 ## 0.3.37 (2026-10-28)
 
