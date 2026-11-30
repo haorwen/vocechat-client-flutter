@@ -124,6 +124,8 @@ dependencies:
   # 6.5.4, not the newer 6.6.x line — 6.6.x tightens its ffi constraint to
   # ^1.1.2, which conflicts with super_clipboard's ffi ^2.0.1 requirement.
   agora_rtc_engine: 6.5.4
+  google_sign_in_android: 6.2.1
+  google_sign_in_platform_interface: ^2.5.0
 
 dev_dependencies:
   flutter_test:

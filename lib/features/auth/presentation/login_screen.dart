@@ -16,6 +16,7 @@ import '../../../shared/utils/email_validator.dart';
 import '../../../shared/widgets/primary_button.dart';
 import '../application/auth_controller.dart';
 import '../data/auth_api.dart';
+import '../data/google_identity.dart';
 import '../data/passkey_api.dart';
 import '../data/passkey_platform.dart';
 import 'magic_link_dialog.dart';
@@ -38,7 +39,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen>
   bool _credentialEdited = false;
   int _credentialLoad = 0;
   bool _signingInWithLink = false;
-  bool _requestingPasskey = false;
+  bool _selectingCredential = false;
 
   @override
   void initState() {
@@ -105,7 +106,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen>
   Future<void> _signIn() async {
     if (!(_formKey.currentState?.validate() ?? false)) return;
     // Ignore Enter-key submits while a login is already in flight.
-    if (_requestingPasskey || ref.read(authControllerProvider).isLoading) {
+    if (_selectingCredential || ref.read(authControllerProvider).isLoading) {
       return;
     }
 
@@ -138,14 +139,14 @@ class _LoginScreenState extends ConsumerState<LoginScreen>
   }
 
   Future<void> _signInWithPasskey() async {
-    if (_requestingPasskey || ref.read(authControllerProvider).isLoading) {
+    if (_selectingCredential || ref.read(authControllerProvider).isLoading) {
       return;
     }
     final serverId = ref.read(serverStoreProvider).valueOrNull?.currentServerId;
     if (serverId == null) return;
     final l = AppL10n.of(context);
     final native = ref.read(passkeyPlatformProvider);
-    setState(() => _requestingPasskey = true);
+    setState(() => _selectingCredential = true);
     try {
       final email = _emailCtrl.text.trim();
       final challenge = await ref.read(passkeyApiProvider).startAuthentication(
@@ -177,7 +178,41 @@ class _LoginScreenState extends ConsumerState<LoginScreen>
             status == 404 ? l.passkeysNoneForLogin : l.passkeysPlatformFailed),
       ));
     } finally {
-      if (mounted) setState(() => _requestingPasskey = false);
+      if (mounted) setState(() => _selectingCredential = false);
+    }
+  }
+
+  Future<void> _signInWithGoogle() async {
+    if (_selectingCredential || ref.read(authControllerProvider).isLoading) {
+      return;
+    }
+    final serverId = ref.read(serverStoreProvider).valueOrNull?.currentServerId;
+    if (serverId == null) return;
+    final l = AppL10n.of(context);
+    setState(() => _selectingCredential = true);
+    try {
+      final clientId = await ref.read(authApiProvider).googleServerClientId();
+      if (!mounted ||
+          serverId !=
+              ref.read(serverStoreProvider).valueOrNull?.currentServerId) {
+        return;
+      }
+      final idToken = await GoogleIdentity.selectAccount(clientId);
+      if (!mounted ||
+          idToken == null ||
+          serverId !=
+              ref.read(serverStoreProvider).valueOrNull?.currentServerId) {
+        return;
+      }
+      await ref.read(authControllerProvider.notifier).loginWithGoogle(idToken);
+    } catch (_) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text(l.authGoogleFailed)),
+        );
+      }
+    } finally {
+      if (mounted) setState(() => _selectingCredential = false);
     }
   }
 
@@ -286,7 +321,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen>
     }
 
     final isLoading =
-        ref.watch(authControllerProvider).isLoading || _requestingPasskey;
+        ref.watch(authControllerProvider).isLoading || _selectingCredential;
     final methods = ref.watch(serverLoginOptionsProvider).asData?.value;
     final nativePasskey = methods?.passkey == true &&
         ref.watch(nativePasskeysAvailableProvider).valueOrNull == true;
@@ -450,6 +485,14 @@ class _LoginScreenState extends ConsumerState<LoginScreen>
                           icon: Icons.fingerprint,
                           label: l.loginPasskey,
                           onTap: _signInWithPasskey,
+                        ),
+                      if (methods?.google == true &&
+                          GoogleIdentity.isAvailable &&
+                          !isLoading)
+                        _TertiaryAction(
+                          icon: Icons.account_circle_outlined,
+                          label: l.authGoogleSignIn,
+                          onTap: _signInWithGoogle,
                         ),
                       if (methods?.browserLogin == true && !isLoading)
                         _TertiaryAction(

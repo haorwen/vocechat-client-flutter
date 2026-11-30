@@ -148,6 +148,26 @@ void main() {
     });
   });
 
+  test('native Google identity establishes an app session with an ID token',
+      () async {
+    final adapter = _LoginAdapter([200]);
+    final dio = Dio()..httpClientAdapter = adapter;
+    addTearDown(dio.close);
+
+    await AuthApi(dio).loginWithGoogle(
+      'sdk-token',
+      device: 'flutter',
+      deviceToken: 'push-token',
+    );
+
+    expect(adapter.bodies.single, {
+      'credential': {'type': 'google', 'id_token': 'sdk-token'},
+      'device': 'flutter',
+      'device_token': 'push-token',
+    });
+    expect(adapter.requests.single.extra[kSkipRefreshOn401], isTrue);
+  });
+
   test('deleteCurrentAccount sends DELETE to the current-user endpoint',
       () async {
     final dio = Dio(BaseOptions(baseUrl: 'https://chat.example.com/api'));

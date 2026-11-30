@@ -52,6 +52,29 @@ class AuthApi {
         if (deviceToken != null) 'device_token': deviceToken,
       });
 
+  Future<AuthResponse> loginWithGoogle(
+    String idToken, {
+    required String device,
+    String? deviceToken,
+  }) =>
+      _login({
+        'credential': {'type': 'google', 'id_token': idToken},
+        'device': device,
+        if (deviceToken != null) 'device_token': deviceToken,
+      });
+
+  Future<String> googleServerClientId() async {
+    final response = await _dio.get<Map<String, dynamic>>(
+      '/api/admin/google_auth/public_config',
+    );
+    final clientId = (response.data?['client_id'] as String?)?.trim();
+    if (clientId == null || clientId.isEmpty) {
+      throw const FormatException(
+          'Google sign-in is not configured on this server');
+    }
+    return clientId;
+  }
+
   Future<AuthResponse> loginWithPasskey(
     String challengeId,
     Map<String, dynamic> assertion,
@@ -84,8 +107,8 @@ class AuthApi {
     return ServerLoginOptions(
       magicLink: smtp,
       passkey: data['passkey'] == true,
+      google: data['google'] == true,
       browserLogin: data['github'] == true ||
-          data['google'] == true ||
           data['metamask'] == true ||
           (data['oidc'] is List &&
               (data['oidc'] as List)
@@ -227,6 +250,7 @@ class ServerLoginOptions {
   const ServerLoginOptions({
     required this.magicLink,
     required this.passkey,
+    this.google = false,
     required this.browserLogin,
     required this.openSignup,
     required this.guest,
@@ -234,6 +258,7 @@ class ServerLoginOptions {
 
   final bool magicLink;
   final bool passkey;
+  final bool google;
   final bool browserLogin;
   final bool openSignup;
   final bool guest;

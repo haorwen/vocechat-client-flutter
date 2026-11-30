@@ -544,5 +544,7 @@
   "passkeysRemoveConfirm": "移除后，此通行密钥将无法登录该账户。",
   "passkeysNoneForLogin": "没有找到可用于此次登录的通行密钥。",
   "passkeysSetupUnavailable": "当前 App 平台暂时无法为此服务器创建通行密钥。",
-  "passkeysPlatformFailed": "通行密钥操作失败。请检查服务器的 App 域名关联配置后重试。"
+  "passkeysPlatformFailed": "通行密钥操作失败。请检查服务器的 App 域名关联配置后重试。",
+  "authGoogleSignIn": "使用 Google 登录",
+  "authGoogleFailed": "Google 登录失败。请检查服务器和 App 的 Google 登录配置。"
 }

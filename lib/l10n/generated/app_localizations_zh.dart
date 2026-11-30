@@ -1600,4 +1600,10 @@ class AppL10nZh extends AppL10n {
 
   @override
   String get passkeysPlatformFailed => '通行密钥操作失败。请检查服务器的 App 域名关联配置后重试。';
+
+  @override
+  String get authGoogleSignIn => '使用 Google 登录';
+
+  @override
+  String get authGoogleFailed => 'Google 登录失败。请检查服务器和 App 的 Google 登录配置。';
 }

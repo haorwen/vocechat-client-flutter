@@ -1606,4 +1606,10 @@ class AppL10nFr extends AppL10n {
 
   @override
   String get passkeysPlatformFailed => 'Passkey operation failed. Check the server’s app association and try again.';
+
+  @override
+  String get authGoogleSignIn => 'Sign in with Google';
+
+  @override
+  String get authGoogleFailed => 'Google sign-in failed. Check the server and app’s Google configuration.';
 }

@@ -550,6 +550,13 @@ class AuthController extends _$AuthController {
         ),
       );
 
+  Future<void> loginWithGoogle(String idToken) =>
+      _signIn((api, deviceToken) => api.loginWithGoogle(
+            idToken,
+            device: 'flutter',
+            deviceToken: deviceToken,
+          ));
+
   Future<void> loginWithPasskey(
     String challengeId,
     Map<String, dynamic> assertion,

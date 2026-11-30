@@ -3124,6 +3124,18 @@ abstract class AppL10n {
   /// In en, this message translates to:
   /// **'Passkey operation failed. Check the server’s app association and try again.'**
   String get passkeysPlatformFailed;
+
+  /// No description provided for @authGoogleSignIn.
+  ///
+  /// In en, this message translates to:
+  /// **'Sign in with Google'**
+  String get authGoogleSignIn;
+
+  /// No description provided for @authGoogleFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Google sign-in failed. Check the server and app’s Google configuration.'**
+  String get authGoogleFailed;
 }
 
 class _AppL10nDelegate extends LocalizationsDelegate<AppL10n> {

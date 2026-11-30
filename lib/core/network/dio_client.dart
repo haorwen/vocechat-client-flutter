@@ -37,7 +37,13 @@ class ApiException implements Exception {
 void _redactingLogPrint(Object msg) {
   if (!AppLog.isEnabled(LogTag.network)) return;
   final s = msg.toString();
-  const sensitive = ['X-API-Key', 'password', 'refresh_token', 'magic_token'];
+  const sensitive = [
+    'X-API-Key',
+    'password',
+    'refresh_token',
+    'magic_token',
+    'id_token'
+  ];
   for (final keyword in sensitive) {
     if (s.contains(keyword)) {
       AppLog.d(LogTag.network, () => '[REDACTED — contains $keyword]');
