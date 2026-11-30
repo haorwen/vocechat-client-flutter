@@ -1480,4 +1480,22 @@ class AppL10nJa extends AppL10n {
 
   @override
   String get authGuestInBrowser => 'Browse as a guest';
+
+  @override
+  String get storageMediaPreviews => 'Automatically load chat media previews';
+
+  @override
+  String get storageWifiOrEthernet => 'Wi-Fi or Ethernet';
+
+  @override
+  String get storageAnyConnection => 'Any network';
+
+  @override
+  String get storageManualMedia => 'Tap to load';
+
+  @override
+  String get storageLoadMediaPreview => 'Load preview';
+
+  @override
+  String get storageMediaPreferenceFailed => 'Could not save the media preview preference.';
 }

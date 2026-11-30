@@ -23,6 +23,7 @@ import '../../../core/theme/app_theme.dart';
 import '../../../core/utils/safe_text.dart';
 import '../../../l10n/generated/app_localizations.dart';
 import 'file_display_utils.dart';
+import 'media_preview_gate.dart';
 
 /// Renders a `vocechat/file` attachment or a `vocechat/audio` voice message.
 ///
@@ -120,19 +121,23 @@ class FileMessageContent extends ConsumerWidget {
     }
 
     if (_isImage(parsed.contentType, parsed.size)) {
-      return _ImageBubble(
+      return MediaPreviewGate(
         key: ValueKey((urls.originCacheKey, cacheMedia)),
-        meta: parsed,
-        urls: urls,
-        cacheMedia: cacheMedia,
+        child: _ImageBubble(
+          meta: parsed,
+          urls: urls,
+          cacheMedia: cacheMedia,
+        ),
       );
     }
     if (parsed.contentType.startsWith('video')) {
-      return _VideoBubble(
+      return MediaPreviewGate(
         key: ValueKey((urls.originCacheKey, cacheMedia)),
-        meta: parsed,
-        urls: urls,
-        cacheMedia: cacheMedia,
+        child: _VideoBubble(
+          meta: parsed,
+          urls: urls,
+          cacheMedia: cacheMedia,
+        ),
       );
     }
     return _FileCard(meta: parsed, urls: urls);
@@ -398,7 +403,6 @@ class _LocalImageBubble extends StatelessWidget {
 
 class _ImageBubble extends ConsumerStatefulWidget {
   const _ImageBubble({
-    super.key,
     required this.meta,
     required this.urls,
     required this.cacheMedia,
@@ -735,7 +739,6 @@ class _ToolbarBtn extends StatelessWidget {
 
 class _VideoBubble extends ConsumerStatefulWidget {
   const _VideoBubble({
-    super.key,
     required this.meta,
     required this.urls,
     required this.cacheMedia,
@@ -1078,11 +1081,13 @@ class _VideoPlayerScreen extends StatefulWidget {
   State<_VideoPlayerScreen> createState() => _VideoPlayerScreenState();
 }
 
-class _VideoPlayerScreenState extends State<_VideoPlayerScreen> with WidgetsBindingObserver {
+class _VideoPlayerScreenState extends State<_VideoPlayerScreen>
+    with WidgetsBindingObserver {
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) {
     if (isAndroidBackgroundSupported &&
-        (state == AppLifecycleState.paused || state == AppLifecycleState.hidden)) {
+        (state == AppLifecycleState.paused ||
+            state == AppLifecycleState.hidden)) {
       _videoCtrl?.pause();
     }
   }

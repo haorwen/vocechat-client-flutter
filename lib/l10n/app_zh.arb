@@ -506,5 +506,11 @@
   "authRegistrationLinkSent": "请查收邮件，然后粘贴确认链接以完成注册。",
   "authPasskeyInBrowser": "在浏览器中使用通行密钥",
   "authSignInInBrowser": "在浏览器中登录",
-  "authGuestInBrowser": "在浏览器中以访客身份浏览"
+  "authGuestInBrowser": "在浏览器中以访客身份浏览",
+  "storageMediaPreviews": "自动加载聊天媒体预览",
+  "storageWifiOrEthernet": "仅 Wi-Fi 或有线网络",
+  "storageAnyConnection": "所有网络",
+  "storageManualMedia": "点击后加载",
+  "storageLoadMediaPreview": "加载预览",
+  "storageMediaPreferenceFailed": "无法保存媒体预览设置。"
 }

@@ -1,6 +1,7 @@
 import '../../../core/background/background_preferences.dart';
 import 'background_settings_card.dart';
 import 'package:dio/dio.dart';
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -22,6 +23,7 @@ import '../../auth/presentation/account_switcher_sheet.dart';
 import '../../channels/application/conversation_providers.dart';
 import '../../messages/data/message_cache.dart';
 import '../../messages/application/chat_controller.dart';
+import '../../messages/application/media_preview_preferences.dart';
 import '../../messages/application/message_dispatcher.dart';
 import '../../messages/application/reactions_provider.dart';
 import '../application/app_info_provider.dart';
@@ -29,16 +31,6 @@ import '../application/server_version_provider.dart';
 import '../data/user_api.dart';
 import 'avo_settings_screen.dart';
 import 'font_size_settings_card.dart';
-
-void _showFeatureUnavailable(BuildContext context) {
-  ScaffoldMessenger.of(context).showSnackBar(
-    SnackBar(
-      content: Text(AppL10n.of(context).featureUnavailable),
-      duration: const Duration(seconds: 1),
-      behavior: SnackBarBehavior.floating,
-    ),
-  );
-}
 
 // ---------------------------------------------------------------------------
 // SettingsScreen — port of vocechat-web's settings page.
@@ -1368,6 +1360,46 @@ class _StoragePane extends ConsumerStatefulWidget {
 
 class _StoragePaneState extends ConsumerState<_StoragePane> {
   bool _clearing = false;
+  bool _savingMediaMode = false;
+
+  String _mediaModeLabel(AppL10n l, MediaPreviewMode mode) => switch (mode) {
+        MediaPreviewMode.anyNetwork => l.storageAnyConnection,
+        MediaPreviewMode.wifiOnly => l.storageWifiOrEthernet,
+        MediaPreviewMode.manual => l.storageManualMedia,
+      };
+
+  Future<void> _selectMediaMode(MediaPreviewMode current) async {
+    final l = AppL10n.of(context);
+    final mode = await showDialog<MediaPreviewMode>(
+      context: context,
+      builder: (dialogContext) => SimpleDialog(
+        title: Text(l.storageMediaPreviews),
+        children: [
+          for (final option in MediaPreviewMode.values)
+            if (!kIsWeb || option != MediaPreviewMode.wifiOnly)
+              RadioListTile<MediaPreviewMode>(
+                value: option,
+                groupValue: current,
+                title: Text(_mediaModeLabel(l, option)),
+                onChanged: (value) => Navigator.of(dialogContext).pop(value),
+              ),
+        ],
+      ),
+    );
+    if (!mounted || mode == null || mode == current) return;
+    setState(() => _savingMediaMode = true);
+    try {
+      await ref.read(mediaPreviewModeProvider.notifier).setMode(mode);
+    } catch (_) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text(l.storageMediaPreferenceFailed)),
+        );
+      }
+    } finally {
+      if (mounted) setState(() => _savingMediaMode = false);
+    }
+  }
 
   Future<void> _clearCache() async {
     if (_clearing) return;
@@ -1424,6 +1456,7 @@ class _StoragePaneState extends ConsumerState<_StoragePane> {
   Widget build(BuildContext context) {
     final l = AppL10n.of(context);
     final usageAsync = ref.watch(cacheUsageBytesProvider);
+    final mediaMode = ref.watch(mediaPreviewModeProvider).valueOrNull;
     return _Card(
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -1436,11 +1469,14 @@ class _StoragePaneState extends ConsumerState<_StoragePane> {
             ),
           ),
           _LabeledRow(
-            label: l.storageAutoDownload,
-            value: l.storageWifiOnly,
-            trailing: _SecondaryButton(
-                label: l.actionChange,
-                onTap: () => _showFeatureUnavailable(context)),
+            label: l.storageMediaPreviews,
+            value: mediaMode == null ? '…' : _mediaModeLabel(l, mediaMode),
+            trailing: mediaMode == null || _savingMediaMode
+                ? null
+                : _SecondaryButton(
+                    label: l.actionChange,
+                    onTap: () => _selectMediaMode(mediaMode),
+                  ),
           ),
           Padding(
             padding: const EdgeInsets.only(top: 4),

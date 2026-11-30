@@ -653,5 +653,11 @@
   "authRegistrationLinkSent": "Check your email, then paste the confirmation link to finish signing up.",
   "authPasskeyInBrowser": "Use a passkey in your browser",
   "authSignInInBrowser": "Sign in in your browser",
-  "authGuestInBrowser": "Browse as a guest"
+  "authGuestInBrowser": "Browse as a guest",
+  "storageMediaPreviews": "Automatically load chat media previews",
+  "storageWifiOrEthernet": "Wi-Fi or Ethernet",
+  "storageAnyConnection": "Any network",
+  "storageManualMedia": "Tap to load",
+  "storageLoadMediaPreview": "Load preview",
+  "storageMediaPreferenceFailed": "Could not save the media preview preference."
 }

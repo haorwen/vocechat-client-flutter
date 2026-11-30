@@ -1480,4 +1480,22 @@ class AppL10nZh extends AppL10n {
 
   @override
   String get authGuestInBrowser => '在浏览器中以访客身份浏览';
+
+  @override
+  String get storageMediaPreviews => '自动加载聊天媒体预览';
+
+  @override
+  String get storageWifiOrEthernet => '仅 Wi-Fi 或有线网络';
+
+  @override
+  String get storageAnyConnection => '所有网络';
+
+  @override
+  String get storageManualMedia => '点击后加载';
+
+  @override
+  String get storageLoadMediaPreview => '加载预览';
+
+  @override
+  String get storageMediaPreferenceFailed => '无法保存媒体预览设置。';
 }

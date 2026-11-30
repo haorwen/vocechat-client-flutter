@@ -2896,6 +2896,42 @@ abstract class AppL10n {
   /// In en, this message translates to:
   /// **'Browse as a guest'**
   String get authGuestInBrowser;
+
+  /// No description provided for @storageMediaPreviews.
+  ///
+  /// In en, this message translates to:
+  /// **'Automatically load chat media previews'**
+  String get storageMediaPreviews;
+
+  /// No description provided for @storageWifiOrEthernet.
+  ///
+  /// In en, this message translates to:
+  /// **'Wi-Fi or Ethernet'**
+  String get storageWifiOrEthernet;
+
+  /// No description provided for @storageAnyConnection.
+  ///
+  /// In en, this message translates to:
+  /// **'Any network'**
+  String get storageAnyConnection;
+
+  /// No description provided for @storageManualMedia.
+  ///
+  /// In en, this message translates to:
+  /// **'Tap to load'**
+  String get storageManualMedia;
+
+  /// No description provided for @storageLoadMediaPreview.
+  ///
+  /// In en, this message translates to:
+  /// **'Load preview'**
+  String get storageLoadMediaPreview;
+
+  /// No description provided for @storageMediaPreferenceFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not save the media preview preference.'**
+  String get storageMediaPreferenceFailed;
 }
 
 class _AppL10nDelegate extends LocalizationsDelegate<AppL10n> {

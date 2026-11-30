@@ -14,6 +14,7 @@ import '../../../shared/widgets/voce_avatar.dart';
 import '../data/message_api.dart';
 import '../domain/message_models.dart';
 import 'file_display_utils.dart';
+import 'media_preview_gate.dart';
 import 'message_links.dart';
 import 'mention_text.dart';
 import 'file_message_content.dart' show ImagePreviewScreen;
@@ -538,44 +539,48 @@ class _ArchiveAttachment extends ConsumerWidget {
           w = (maxSize * ratio).clamp(minSize, maxSize);
         }
       }
-      return GestureDetector(
-        onTap: () {
-          Navigator.of(context, rootNavigator: true).push(
-            MaterialPageRoute(
-              fullscreenDialog: true,
-              builder: (_) => ImagePreviewScreen(
-                originUrl: fileUrl,
-                cacheKey: shouldCache ? originCacheKey : null,
-                cacheMedia: shouldCache,
-                downloadUrl: downloadUrl ?? fileUrl,
-                headers: headers,
-                title: name.isEmpty ? filePath.split('/').last : name,
+      return MediaPreviewGate(
+        key: ValueKey(thumbnailCacheKey ?? thumbUrl),
+        child: GestureDetector(
+          onTap: () {
+            Navigator.of(context, rootNavigator: true).push(
+              MaterialPageRoute(
+                fullscreenDialog: true,
+                builder: (_) => ImagePreviewScreen(
+                  originUrl: fileUrl,
+                  cacheKey: shouldCache ? originCacheKey : null,
+                  cacheMedia: shouldCache,
+                  downloadUrl: downloadUrl ?? fileUrl,
+                  headers: headers,
+                  title: name.isEmpty ? filePath.split('/').last : name,
+                ),
               ),
+            );
+          },
+          child: ClipRRect(
+            borderRadius: BorderRadius.circular(8),
+            child: SizedBox(
+              width: w,
+              height: h,
+              child: shouldCache
+                  ? CachedNetworkImage(
+                      imageUrl: thumbUrl,
+                      cacheKey: thumbnailCacheKey,
+                      httpHeaders: headers,
+                      fit: BoxFit.cover,
+                      placeholder: (context, _) => _imagePlaceholder(),
+                      errorWidget: (context, url, error) => _imageError(),
+                    )
+                  : Image.network(
+                      thumbUrl,
+                      headers: headers,
+                      fit: BoxFit.cover,
+                      loadingBuilder: (context, child, progress) =>
+                          progress == null ? child : _imagePlaceholder(),
+                      errorBuilder: (context, error, stackTrace) =>
+                          _imageError(),
+                    ),
             ),
-          );
-        },
-        child: ClipRRect(
-          borderRadius: BorderRadius.circular(8),
-          child: SizedBox(
-            width: w,
-            height: h,
-            child: shouldCache
-                ? CachedNetworkImage(
-                    imageUrl: thumbUrl,
-                    cacheKey: thumbnailCacheKey,
-                    httpHeaders: headers,
-                    fit: BoxFit.cover,
-                    placeholder: (context, _) => _imagePlaceholder(),
-                    errorWidget: (context, url, error) => _imageError(),
-                  )
-                : Image.network(
-                    thumbUrl,
-                    headers: headers,
-                    fit: BoxFit.cover,
-                    loadingBuilder: (context, child, progress) =>
-                        progress == null ? child : _imagePlaceholder(),
-                    errorBuilder: (context, error, stackTrace) => _imageError(),
-                  ),
           ),
         ),
       );
