@@ -503,5 +503,8 @@
   "authEmailLinkRejected": "邮件链接可能无效、已过期或已使用。",
   "authConfirmEmailLink": "通过邮件确认注册",
   "authRegisterWithEmailLink": "使用邮件链接注册",
-  "authRegistrationLinkSent": "请查收邮件，然后粘贴确认链接以完成注册。"
+  "authRegistrationLinkSent": "请查收邮件，然后粘贴确认链接以完成注册。",
+  "authPasskeyInBrowser": "在浏览器中使用通行密钥",
+  "authSignInInBrowser": "在浏览器中登录",
+  "authGuestInBrowser": "在浏览器中以访客身份浏览"
 }

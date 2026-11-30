@@ -1471,4 +1471,13 @@ class AppL10nFr extends AppL10n {
 
   @override
   String get authRegistrationLinkSent => 'Check your email, then paste the confirmation link to finish signing up.';
+
+  @override
+  String get authPasskeyInBrowser => 'Use a passkey in your browser';
+
+  @override
+  String get authSignInInBrowser => 'Sign in in your browser';
+
+  @override
+  String get authGuestInBrowser => 'Browse as a guest';
 }

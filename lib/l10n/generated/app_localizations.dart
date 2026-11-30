@@ -2878,6 +2878,24 @@ abstract class AppL10n {
   /// In en, this message translates to:
   /// **'Check your email, then paste the confirmation link to finish signing up.'**
   String get authRegistrationLinkSent;
+
+  /// No description provided for @authPasskeyInBrowser.
+  ///
+  /// In en, this message translates to:
+  /// **'Use a passkey in your browser'**
+  String get authPasskeyInBrowser;
+
+  /// No description provided for @authSignInInBrowser.
+  ///
+  /// In en, this message translates to:
+  /// **'Sign in in your browser'**
+  String get authSignInInBrowser;
+
+  /// No description provided for @authGuestInBrowser.
+  ///
+  /// In en, this message translates to:
+  /// **'Browse as a guest'**
+  String get authGuestInBrowser;
 }
 
 class _AppL10nDelegate extends LocalizationsDelegate<AppL10n> {

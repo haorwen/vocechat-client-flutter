@@ -76,6 +76,14 @@ class AuthApi {
     }
     return ServerLoginOptions(
       magicLink: smtp,
+      passkey: data['passkey'] == true,
+      browserLogin: data['github'] == true ||
+          data['google'] == true ||
+          data['metamask'] == true ||
+          (data['oidc'] is List &&
+              (data['oidc'] as List)
+                  .any((item) => item is Map && item['enable'] == true)),
+      guest: data['guest'] == true,
       openSignup: data['who_can_sign_up'] != 'InvitationOnly',
     );
   }
@@ -211,11 +219,17 @@ class AuthApi {
 class ServerLoginOptions {
   const ServerLoginOptions({
     required this.magicLink,
+    required this.passkey,
+    required this.browserLogin,
     required this.openSignup,
+    required this.guest,
   });
 
   final bool magicLink;
+  final bool passkey;
+  final bool browserLogin;
   final bool openSignup;
+  final bool guest;
 }
 
 final serverLoginOptionsProvider =

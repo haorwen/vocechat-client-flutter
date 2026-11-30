@@ -650,5 +650,8 @@
   "authEmailLinkRejected": "The email link may be invalid, expired, or already used.",
   "authConfirmEmailLink": "Confirm registration by email",
   "authRegisterWithEmailLink": "Register with an email link",
-  "authRegistrationLinkSent": "Check your email, then paste the confirmation link to finish signing up."
+  "authRegistrationLinkSent": "Check your email, then paste the confirmation link to finish signing up.",
+  "authPasskeyInBrowser": "Use a passkey in your browser",
+  "authSignInInBrowser": "Sign in in your browser",
+  "authGuestInBrowser": "Browse as a guest"
 }

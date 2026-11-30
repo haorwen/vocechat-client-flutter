@@ -1471,4 +1471,13 @@ class AppL10nZh extends AppL10n {
 
   @override
   String get authRegistrationLinkSent => '请查收邮件，然后粘贴确认链接以完成注册。';
+
+  @override
+  String get authPasskeyInBrowser => '在浏览器中使用通行密钥';
+
+  @override
+  String get authSignInInBrowser => '在浏览器中登录';
+
+  @override
+  String get authGuestInBrowser => '在浏览器中以访客身份浏览';
 }

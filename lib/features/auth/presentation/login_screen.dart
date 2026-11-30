@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+import 'package:url_launcher/url_launcher.dart';
 
 import '../../../core/network/dio_client.dart';
 import '../../../core/storage/secure_token_store.dart';
@@ -128,6 +129,41 @@ class _LoginScreenState extends ConsumerState<LoginScreen>
       await ref.read(authControllerProvider.notifier).loginWithMagicLink(token);
     } finally {
       _signingInWithLink = false;
+    }
+  }
+
+  Future<void> _openBrowserLogin({bool guest = false}) async {
+    final l = AppL10n.of(context);
+    final servers = ref.read(serverStoreProvider).valueOrNull;
+    final current = servers?.servers
+        .where((server) => server.id == servers.currentServerId)
+        .firstOrNull;
+    final frontend = await ref.read(authApiProvider).frontendUrl();
+    if (!mounted ||
+        current?.id !=
+            ref.read(serverStoreProvider).valueOrNull?.currentServerId) {
+      return;
+    }
+    final url = Uri.tryParse(
+      frontend?.isNotEmpty == true ? frontend! : current?.baseUrl ?? '',
+    );
+    try {
+      if (url != null &&
+          const {'http', 'https'}.contains(url.scheme) &&
+          url.host.isNotEmpty &&
+          url.userInfo.isEmpty &&
+          await launchUrl(
+              url.replace(fragment: guest ? '/guest_login' : '/login'),
+              mode: LaunchMode.externalApplication)) {
+        return;
+      }
+    } catch (_) {
+      // Show the same message when the platform has no browser handler.
+    }
+    if (mounted) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text(l.chatOpenLinkFailed)),
+      );
     }
   }
 
@@ -356,6 +392,25 @@ class _LoginScreenState extends ConsumerState<LoginScreen>
                           icon: Icons.auto_awesome_outlined,
                           label: l.loginMagicLink,
                           onTap: _signInWithEmailLink,
+                        ),
+                      if ((methods?.passkey == true ||
+                              methods?.browserLogin == true) &&
+                          !isLoading)
+                        _TertiaryAction(
+                          icon: methods?.passkey == true
+                              ? Icons.fingerprint
+                              : Icons.open_in_browser,
+                          label: methods?.passkey == true &&
+                                  methods?.browserLogin != true
+                              ? l.authPasskeyInBrowser
+                              : l.authSignInInBrowser,
+                          onTap: _openBrowserLogin,
+                        ),
+                      if (methods?.guest == true && !isLoading)
+                        _TertiaryAction(
+                          icon: Icons.visibility_outlined,
+                          label: l.authGuestInBrowser,
+                          onTap: () => _openBrowserLogin(guest: true),
                         ),
                       _TertiaryAction(
                         icon: Icons.dns_outlined,
