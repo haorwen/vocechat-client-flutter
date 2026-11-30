@@ -65,6 +65,10 @@ class UserApi {
     return VoceUser.fromJson(resp.data as Map<String, dynamic>);
   }
 
+  Future<void> setEmailNotifications(bool enabled) async {
+    await _dio.put('/api/user', data: {'msg_smtp_notify_enable': enabled});
+  }
+
   Future<AvoParams> getAvo({String fallbackName = 'guest'}) async {
     try {
       final resp = await _dio.get('/api/user/avo');

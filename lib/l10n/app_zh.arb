@@ -512,5 +512,10 @@
   "storageAnyConnection": "所有网络",
   "storageManualMedia": "点击后加载",
   "storageLoadMediaPreview": "加载预览",
-  "storageMediaPreferenceFailed": "无法保存媒体预览设置。"
+  "storageMediaPreferenceFailed": "无法保存媒体预览设置。",
+  "notificationsEmail": "邮件通知",
+  "notificationsEmailSubtitle": "通过邮箱接收消息通知。",
+  "notificationsManagedByDevice": "请在设备设置中管理推送通知。",
+  "notificationsEmailUnavailable": "当前服务器未开放邮件通知。",
+  "notificationsSaveFailed": "无法保存通知设置。"
 }

@@ -659,5 +659,10 @@
   "storageAnyConnection": "Any network",
   "storageManualMedia": "Tap to load",
   "storageLoadMediaPreview": "Load preview",
-  "storageMediaPreferenceFailed": "Could not save the media preview preference."
+  "storageMediaPreferenceFailed": "Could not save the media preview preference.",
+  "notificationsEmail": "Email notifications",
+  "notificationsEmailSubtitle": "Receive message notifications by email.",
+  "notificationsManagedByDevice": "Manage push notifications in your device settings.",
+  "notificationsEmailUnavailable": "Email notifications are unavailable on this server.",
+  "notificationsSaveFailed": "Could not save notification settings."
 }

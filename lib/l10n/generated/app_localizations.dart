@@ -2932,6 +2932,36 @@ abstract class AppL10n {
   /// In en, this message translates to:
   /// **'Could not save the media preview preference.'**
   String get storageMediaPreferenceFailed;
+
+  /// No description provided for @notificationsEmail.
+  ///
+  /// In en, this message translates to:
+  /// **'Email notifications'**
+  String get notificationsEmail;
+
+  /// No description provided for @notificationsEmailSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Receive message notifications by email.'**
+  String get notificationsEmailSubtitle;
+
+  /// No description provided for @notificationsManagedByDevice.
+  ///
+  /// In en, this message translates to:
+  /// **'Manage push notifications in your device settings.'**
+  String get notificationsManagedByDevice;
+
+  /// No description provided for @notificationsEmailUnavailable.
+  ///
+  /// In en, this message translates to:
+  /// **'Email notifications are unavailable on this server.'**
+  String get notificationsEmailUnavailable;
+
+  /// No description provided for @notificationsSaveFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not save notification settings.'**
+  String get notificationsSaveFailed;
 }
 
 class _AppL10nDelegate extends LocalizationsDelegate<AppL10n> {

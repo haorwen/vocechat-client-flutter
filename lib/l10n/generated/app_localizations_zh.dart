@@ -1498,4 +1498,19 @@ class AppL10nZh extends AppL10n {
 
   @override
   String get storageMediaPreferenceFailed => '无法保存媒体预览设置。';
+
+  @override
+  String get notificationsEmail => '邮件通知';
+
+  @override
+  String get notificationsEmailSubtitle => '通过邮箱接收消息通知。';
+
+  @override
+  String get notificationsManagedByDevice => '请在设备设置中管理推送通知。';
+
+  @override
+  String get notificationsEmailUnavailable => '当前服务器未开放邮件通知。';
+
+  @override
+  String get notificationsSaveFailed => '无法保存通知设置。';
 }

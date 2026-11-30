@@ -27,6 +27,7 @@ import '../../messages/application/media_preview_preferences.dart';
 import '../../messages/application/message_dispatcher.dart';
 import '../../messages/application/reactions_provider.dart';
 import '../application/app_info_provider.dart';
+import '../application/email_notification_preference.dart';
 import '../application/server_version_provider.dart';
 import '../data/user_api.dart';
 import 'avo_settings_screen.dart';
@@ -75,9 +76,6 @@ class SettingsScreen extends ConsumerStatefulWidget {
 
 class _SettingsScreenState extends ConsumerState<SettingsScreen> {
   _SettingsNav _nav = _SettingsNav.myAccount;
-  bool _notificationsEnabled = true;
-  bool _soundEnabled = true;
-  bool _mentionOnlyMode = false;
 
   Future<void> _logout() async {
     await ref.read(authControllerProvider.notifier).logout();
@@ -295,16 +293,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
           child: const AvoSettingsCard(),
         );
       case _SettingsNav.notifications:
-        content = _NotificationsPane(
-          notificationsEnabled: _notificationsEnabled,
-          soundEnabled: _soundEnabled,
-          mentionOnlyMode: _mentionOnlyMode,
-          onNotificationsChanged: (v) =>
-              setState(() => _notificationsEnabled = v),
-          onSoundChanged: (v) => setState(() => _soundEnabled = v),
-          onMentionOnlyChanged: (v) =>
-              setState(() => _mentionOnlyMode = v),
-        );
+        content = const _NotificationsPane();
       case _SettingsNav.appearance:
         final mode = ref.watch(themeModeNotifierProvider);
         final localeSel =
@@ -997,74 +986,116 @@ class _MyAccountPaneState extends ConsumerState<_MyAccountPane> {
 // _NotificationsPane — three switches in a single card.
 // ---------------------------------------------------------------------------
 
-class _NotificationsPane extends ConsumerWidget {
-  const _NotificationsPane({
-    required this.notificationsEnabled,
-    required this.soundEnabled,
-    required this.mentionOnlyMode,
-    required this.onNotificationsChanged,
-    required this.onSoundChanged,
-    required this.onMentionOnlyChanged,
-  });
-
-  final bool notificationsEnabled;
-  final bool soundEnabled;
-  final bool mentionOnlyMode;
-  final ValueChanged<bool> onNotificationsChanged;
-  final ValueChanged<bool> onSoundChanged;
-  final ValueChanged<bool> onMentionOnlyChanged;
+class _NotificationsPane extends ConsumerStatefulWidget {
+  const _NotificationsPane();
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final l = AppL10n.of(context);
-    final preferences = isAndroidBackgroundSupported
-        ? ref.watch(backgroundPreferencesProvider).valueOrNull : null;
-    final notificationsEnabled = preferences?.pushEnabled ?? this.notificationsEnabled;
-    final soundEnabled = preferences?.soundEnabled ?? this.soundEnabled;
-    final mentionOnlyMode = preferences?.mentionsOnly ?? this.mentionOnlyMode;
-    Future<void> update(Future<void> Function() write) async {
-      try { await write(); }
-      catch (_) {
-        if (context.mounted) {
-          ScaffoldMessenger.of(context).showSnackBar(
-            SnackBar(content: Text(l.backgroundActionFailed)));
-        }
+  ConsumerState<_NotificationsPane> createState() => _NotificationsPaneState();
+}
+
+class _NotificationsPaneState extends ConsumerState<_NotificationsPane> {
+  bool _saving = false;
+
+  Future<void> _update(Future<void> Function() write) async {
+    if (_saving) return;
+    setState(() => _saving = true);
+    try {
+      await write();
+    } catch (_) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text(AppL10n.of(context).notificationsSaveFailed)),
+        );
       }
+    } finally {
+      if (mounted) setState(() => _saving = false);
     }
-    final notifier = isAndroidBackgroundSupported
-        ? ref.read(backgroundPreferencesProvider.notifier) : null;
-    final onNotificationsChanged = notifier == null ? this.onNotificationsChanged
-        : (bool value) => update(() => notifier.updateNotifications(pushEnabled: value));
-    final onSoundChanged = notifier == null ? this.onSoundChanged
-        : (bool value) => update(() => notifier.updateNotifications(soundEnabled: value));
-    final onMentionOnlyChanged = notifier == null ? this.onMentionOnlyChanged
-        : (bool value) => update(() => notifier.updateNotifications(mentionsOnly: value));
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final l = AppL10n.of(context);
+    final background = isAndroidBackgroundSupported
+        ? ref.watch(backgroundPreferencesProvider).valueOrNull
+        : null;
+    final mail = ref.watch(emailNotificationPreferenceProvider);
+    final emailEnabled = mail.valueOrNull;
+    final canEditEmail = !_saving && !mail.isLoading;
+    final canEditDirect = !_saving && background != null;
     return _Card(
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          _SwitchTile(
-            title: l.notificationsPush,
-            subtitle: l.notificationsPushSubtitle,
-            value: notificationsEnabled,
-            onChanged: onNotificationsChanged,
-          ),
-          const _CardDivider(),
-          _SwitchTile(
-            title: l.notificationsSound,
-            subtitle: l.notificationsSoundSubtitle,
-            value: soundEnabled,
-            onChanged: notificationsEnabled ? onSoundChanged : null,
-          ),
-          const _CardDivider(),
-          _SwitchTile(
-            title: l.notificationsMentionsOnly,
-            subtitle: l.notificationsMentionsOnlySubtitle,
-            value: mentionOnlyMode,
-            onChanged:
-                notificationsEnabled ? onMentionOnlyChanged : null,
-          ),
-          const BackgroundSettingsCard(),
+          if (isAndroidBackgroundSupported) ...[
+            _SwitchTile(
+              title: l.notificationsPush,
+              subtitle: l.notificationsPushSubtitle,
+              value: background?.pushEnabled ?? true,
+              onChanged: canEditDirect
+                  ? (value) => _update(() => ref
+                      .read(backgroundPreferencesProvider.notifier)
+                      .updateNotifications(pushEnabled: value))
+                  : null,
+            ),
+            const _CardDivider(),
+            _SwitchTile(
+              title: l.notificationsSound,
+              subtitle: l.notificationsSoundSubtitle,
+              value: background?.soundEnabled ?? true,
+              onChanged: canEditDirect && background.pushEnabled
+                  ? (value) => _update(() => ref
+                      .read(backgroundPreferencesProvider.notifier)
+                      .updateNotifications(soundEnabled: value))
+                  : null,
+            ),
+            const _CardDivider(),
+            _SwitchTile(
+              title: l.notificationsMentionsOnly,
+              subtitle: l.notificationsMentionsOnlySubtitle,
+              value: background?.mentionsOnly ?? false,
+              onChanged: canEditDirect && background.pushEnabled
+                  ? (value) => _update(() => ref
+                      .read(backgroundPreferencesProvider.notifier)
+                      .updateNotifications(mentionsOnly: value))
+                  : null,
+            ),
+            const BackgroundSettingsCard(),
+          ] else if (!kIsWeb &&
+              const {TargetPlatform.android, TargetPlatform.iOS}
+                  .contains(defaultTargetPlatform))
+            Padding(
+              padding: const EdgeInsets.symmetric(vertical: 8),
+              child: Text(l.notificationsManagedByDevice),
+            ),
+          if (emailEnabled != null)
+            _SwitchTile(
+              title: l.notificationsEmail,
+              subtitle: l.notificationsEmailSubtitle,
+              value: emailEnabled,
+              onChanged: canEditEmail
+                  ? (value) => _update(() async {
+                        await ref
+                            .read(userApiProvider)
+                            .setEmailNotifications(value);
+                        if (mounted) {
+                          ref.invalidate(emailNotificationPreferenceProvider);
+                        }
+                      })
+                  : null,
+            )
+          else if (mail.isLoading)
+            const LinearProgressIndicator()
+          else if (mail.hasError)
+            TextButton(
+              onPressed: () =>
+                  ref.invalidate(emailNotificationPreferenceProvider),
+              child: Text(l.actionRetry),
+            )
+          else if (!isAndroidBackgroundSupported)
+            Padding(
+              padding: const EdgeInsets.symmetric(vertical: 8),
+              child: Text(l.notificationsEmailUnavailable),
+            ),
         ],
       ),
     );

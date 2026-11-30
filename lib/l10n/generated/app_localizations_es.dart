@@ -1498,4 +1498,19 @@ class AppL10nEs extends AppL10n {
 
   @override
   String get storageMediaPreferenceFailed => 'Could not save the media preview preference.';
+
+  @override
+  String get notificationsEmail => 'Email notifications';
+
+  @override
+  String get notificationsEmailSubtitle => 'Receive message notifications by email.';
+
+  @override
+  String get notificationsManagedByDevice => 'Manage push notifications in your device settings.';
+
+  @override
+  String get notificationsEmailUnavailable => 'Email notifications are unavailable on this server.';
+
+  @override
+  String get notificationsSaveFailed => 'Could not save notification settings.';
 }
