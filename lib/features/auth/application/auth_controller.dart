@@ -46,12 +46,7 @@ sealed class AuthState with _$AuthState {
 // InviteRequiresEmailConfirmationException
 // ---------------------------------------------------------------------------
 
-/// Thrown by [AuthController.register] when the target server has SMTP
-/// confirmation enabled for invited signups (`send_reg_magic_link` returned
-/// `mail_is_sent: true`). That flow requires the user to click a link
-/// emailed to them before a usable magic token exists, which this client
-/// doesn't implement — surfaced as a distinct error so the UI can show a
-/// specific message instead of a generic failure.
+/// The registration link was sent and the user can continue with its token.
 class InviteRequiresEmailConfirmationException implements Exception {
   const InviteRequiresEmailConfirmationException();
 }
@@ -531,6 +526,34 @@ class AuthController extends _$AuthController {
     String password, {
     bool rememberMe = false,
     String? serverUrl,
+  }) =>
+      _signIn(
+        (api, deviceToken) => api.loginWithPassword(
+          email: email,
+          password: password,
+          device: 'flutter',
+          deviceToken: deviceToken,
+        ),
+        serverUrl: serverUrl,
+        saveCredentials: (store) => rememberMe
+            ? store.saveRememberedCredential(email: email, password: password)
+            : store.clearRememberedCredential(),
+      );
+
+  Future<void> loginWithMagicLink(String token, {String? signupName}) =>
+      _signIn(
+        (api, deviceToken) => api.loginWithMagicLink(
+          magicToken: token,
+          device: 'flutter',
+          deviceToken: deviceToken,
+          signupName: signupName,
+        ),
+      );
+
+  Future<void> _signIn(
+    Future<AuthResponse> Function(AuthApi, String?) authenticate, {
+    String? serverUrl,
+    Future<void> Function(SecureTokenStore)? saveCredentials,
   }) async {
     // If we're already authenticated as some account, this call is the
     // account-switcher's "add account" flow signing in a *second* identity
@@ -573,59 +596,15 @@ class AuthController extends _$AuthController {
             : AuthApi(VoceDioClient(baseUrl: targetBaseUrl, ref: ref).dio);
 
         final deviceToken = await getFcmDeviceToken();
-        final response = await api.loginWithPassword(
-          email: email,
-          password: password,
-          device: 'flutter',
-          deviceToken: deviceToken.isEmpty ? null : deviceToken,
+        final response = await authenticate(
+          api,
+          deviceToken.isEmpty ? null : deviceToken,
         );
-
-        // Recheck the organization UUID in case the installation changed
-        // while login was open, then align the separate login ID namespace.
-        await checkServerIdentity(targetBaseUrl);
-        await _reconcileServerEntry(response.serverId, targetBaseUrl);
-
-        // Save tokens under an account-scoped key so the same server can
-        // hold multiple logged-in accounts side by side.
-        final accountId =
-            AccountStore.makeId(response.serverId, response.user.uid);
-        final tokenStore = ref.read(secureTokenStoreProvider(accountId));
-        await tokenStore.saveTokens(
-          access: response.token,
-          refresh: response.refreshToken,
-          expiresAt: DateTime.now().add(Duration(seconds: response.expiredIn)),
-        );
-        AppLog.d(
-          LogTag.auth,
-          () =>
-              '🟢 login: tokens saved for accountId=$accountId expires=${DateTime.now().add(Duration(seconds: response.expiredIn))}',
-        );
-
-        await ref.read(accountStoreProvider.notifier).upsertAccount(
-              AccountConfig(
-                accountId: accountId,
-                serverId: response.serverId,
-                uid: response.user.uid,
-                name: response.user.name,
-                email: response.user.email,
-                isAdmin: response.user.isAdmin,
-                avatarUpdatedAt: response.user.avatarUpdatedAt,
-              ),
-            );
-        await ref.read(accountStoreProvider.notifier).selectAccount(accountId);
-
-        // Remembered credentials are pre-login convenience — keyed by
-        // serverId (not accountId) since we don't know the uid until after
-        // login succeeds.
-        final rememberStore =
-            ref.read(secureTokenStoreProvider(response.serverId));
-        if (rememberMe) {
-          await rememberStore.saveRememberedCredential(
-            email: email,
-            password: password,
+        await _activateResponse(response, targetBaseUrl);
+        if (saveCredentials != null) {
+          await saveCredentials(
+            ref.read(secureTokenStoreProvider(response.serverId)),
           );
-        } else {
-          await rememberStore.clearRememberedCredential();
         }
 
         ref.read(authRestoreFailureProvider.notifier).state = null;
@@ -823,96 +802,91 @@ class AuthController extends _$AuthController {
   }
 
   /// Register a new account and auto-login on success.
-  ///
-  /// [magicToken], when provided, is an invitation token obtained from an
-  /// invite link (see `parseInviteLink`). It is re-minted via
-  /// `send_reg_magic_link` first — servers with SMTP confirmation enabled
-  /// withhold a usable token there (`mailIsSent: true`), a flow this client
-  /// doesn't support yet, so that case throws [InviteRequiresEmailConfirmationException]
-  /// instead of silently failing the subsequent register call.
   Future<void> register(
     String name,
     String email,
     String password, {
     String? magicToken,
-  }) async {
-    // See login() — preserve hasValue so the router's redirect doesn't
-    // mistake this in-flight registration for the initial auth bootstrap.
-    // isRefresh: false — see login() for why the default true is wrong here.
-    state = AsyncLoading<AuthState>().copyWithPrevious(state, isRefresh: false);
-
-    state = await AsyncValue.guard(() async {
-      _suppressStoreReact = true;
-      try {
-        final api = ref.read(authApiProvider);
-
+  }) =>
+      _register((api) async {
         String? effectiveMagicToken = magicToken;
         if (magicToken != null) {
-          final sendResult = await api.sendRegMagicLink(
+          final link = await api.sendRegMagicLink(
             magicToken: magicToken,
             email: email,
             password: password,
           );
-          if (sendResult.mailIsSent) {
+          if (link.mailIsSent) {
             throw const InviteRequiresEmailConfirmationException();
           }
-          effectiveMagicToken = sendResult.newMagicToken;
+          effectiveMagicToken = link.newMagicToken;
         }
-
-        final response = await api.register(
+        return api.register(
+          name: name,
           email: email,
           password: password,
-          name: name,
           magicToken: effectiveMagicToken,
         );
+      });
 
+  Future<void> registerConfirmed(String name, String magicToken) => _register(
+      (api) => api.registerConfirmed(name: name, magicToken: magicToken));
+
+  Future<void> _register(
+    Future<AuthResponse> Function(AuthApi) register,
+  ) async {
+    state = AsyncLoading<AuthState>().copyWithPrevious(state, isRefresh: false);
+    state = await AsyncValue.guard(() async {
+      _suppressStoreReact = true;
+      try {
+        final api = ref.read(authApiProvider);
         final currentServer = ref.read(serverStoreProvider).valueOrNull;
         final currentBaseUrl = currentServer?.servers
                 .where((s) => s.id == currentServer.currentServerId)
                 .firstOrNull
                 ?.baseUrl ??
             '';
-        // Registration responses also carry server_id; use the same
-        // replacement check as password login before creating new local data.
-        await checkServerIdentity(currentBaseUrl);
-        await _reconcileServerEntry(response.serverId, currentBaseUrl);
+        final response = await register(api);
+        await _activateResponse(response, currentBaseUrl);
 
-        final accountId =
-            AccountStore.makeId(response.serverId, response.user.uid);
-        final tokenStore = ref.read(secureTokenStoreProvider(accountId));
-        await tokenStore.saveTokens(
-          access: response.token,
-          refresh: response.refreshToken,
-          expiresAt: DateTime.now().add(Duration(seconds: response.expiredIn)),
-        );
-
-        await ref.read(accountStoreProvider.notifier).upsertAccount(
-              AccountConfig(
-                accountId: accountId,
-                serverId: response.serverId,
-                uid: response.user.uid,
-                name: response.user.name,
-                email: response.user.email,
-                isAdmin: response.user.isAdmin,
-                avatarUpdatedAt: response.user.avatarUpdatedAt,
-              ),
-            );
-        await ref.read(accountStoreProvider.notifier).selectAccount(accountId);
-
-        // Best-effort: upload the FCM token so this device receives pushes.
-        // Failures are silently swallowed — registration itself has succeeded.
-        final regDeviceToken = await getFcmDeviceToken();
-        if (regDeviceToken.isNotEmpty) {
+        final deviceToken = await getFcmDeviceToken();
+        if (deviceToken.isNotEmpty) {
           try {
-            await api.updateDeviceToken(regDeviceToken);
+            await api.updateDeviceToken(deviceToken);
           } catch (_) {}
         }
 
+        ref.read(authRestoreFailureProvider.notifier).state = null;
         return AuthState.authenticated(user: response.user);
       } finally {
         _suppressStoreReact = false;
       }
     });
+  }
+
+  Future<void> _activateResponse(AuthResponse response, String baseUrl) async {
+    await checkServerIdentity(baseUrl);
+    await _reconcileServerEntry(response.serverId, baseUrl);
+
+    final accountId = AccountStore.makeId(response.serverId, response.user.uid);
+    await ref.read(secureTokenStoreProvider(accountId)).saveTokens(
+          access: response.token,
+          refresh: response.refreshToken,
+          expiresAt: DateTime.now().add(Duration(seconds: response.expiredIn)),
+        );
+    final accounts = ref.read(accountStoreProvider.notifier);
+    await accounts.upsertAccount(
+      AccountConfig(
+        accountId: accountId,
+        serverId: response.serverId,
+        uid: response.user.uid,
+        name: response.user.name,
+        email: response.user.email,
+        isAdmin: response.user.isAdmin,
+        avatarUpdatedAt: response.user.avatarUpdatedAt,
+      ),
+    );
+    await accounts.selectAccount(accountId);
   }
 
   /// Re-validate tokens and refresh user state.
@@ -940,7 +914,9 @@ class AuthController extends _$AuthController {
     if (state.isLoading ||
         current is! AuthStateAuthenticated ||
         account == null ||
-        current.user.uid != account.uid) return;
+        current.user.uid != account.uid) {
+      return;
+    }
     final policy = ref.read(emailPrivacyProvider);
     final lifetime = _lifetime;
     final request = _profileRequest = Object();
@@ -967,7 +943,9 @@ class AuthController extends _$AuthController {
     if (state.isLoading ||
         current is! AuthStateAuthenticated ||
         account == null ||
-        current.user.uid != account.uid) return;
+        current.user.uid != account.uid) {
+      return;
+    }
     final update = users.where((u) => u['uid'] == current.user.uid).lastOrNull;
     if (update == null) return;
     _profileRequest = Object();

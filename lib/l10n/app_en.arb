@@ -641,5 +641,14 @@
   "contactsAddDisabled": "This server has disabled adding contacts.",
   "contactsUpdateFailed": "Could not update this contact. Try again.",
   "contactsUpdated": "Contact updated",
-  "voiceStartFailed": "Could not start the call."
+  "voiceStartFailed": "Could not start the call.",
+  "authSendEmailLink": "Send email link",
+  "authEmailLinkSent": "Check your email and paste the link below.",
+  "authEmailLinkSendFailed": "Could not request the email link. Try again.",
+  "authPasteEmailLink": "Paste the link from your email",
+  "authEmailLinkInvalid": "Enter the full email link for this server and action.",
+  "authEmailLinkRejected": "The email link may be invalid, expired, or already used.",
+  "authConfirmEmailLink": "Confirm registration by email",
+  "authRegisterWithEmailLink": "Register with an email link",
+  "authRegistrationLinkSent": "Check your email, then paste the confirmation link to finish signing up."
 }

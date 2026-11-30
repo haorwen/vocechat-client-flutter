@@ -1444,4 +1444,31 @@ class AppL10nKo extends AppL10n {
 
   @override
   String get voiceStartFailed => 'Could not start the call.';
+
+  @override
+  String get authSendEmailLink => 'Send email link';
+
+  @override
+  String get authEmailLinkSent => 'Check your email and paste the link below.';
+
+  @override
+  String get authEmailLinkSendFailed => 'Could not request the email link. Try again.';
+
+  @override
+  String get authPasteEmailLink => 'Paste the link from your email';
+
+  @override
+  String get authEmailLinkInvalid => 'Enter the full email link for this server and action.';
+
+  @override
+  String get authEmailLinkRejected => 'The email link may be invalid, expired, or already used.';
+
+  @override
+  String get authConfirmEmailLink => 'Confirm registration by email';
+
+  @override
+  String get authRegisterWithEmailLink => 'Register with an email link';
+
+  @override
+  String get authRegistrationLinkSent => 'Check your email, then paste the confirmation link to finish signing up.';
 }

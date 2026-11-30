@@ -14,6 +14,8 @@ import '../../../l10n/generated/app_localizations.dart';
 import '../../../shared/utils/email_validator.dart';
 import '../../../shared/widgets/primary_button.dart';
 import '../application/auth_controller.dart';
+import '../data/auth_api.dart';
+import 'magic_link_dialog.dart';
 
 class LoginScreen extends ConsumerStatefulWidget {
   const LoginScreen({super.key});
@@ -32,6 +34,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen>
   bool _rememberedReadFailed = false;
   bool _credentialEdited = false;
   int _credentialLoad = 0;
+  bool _signingInWithLink = false;
 
   @override
   void initState() {
@@ -109,14 +112,23 @@ class _LoginScreenState extends ConsumerState<LoginScreen>
         );
   }
 
-  void _showUnavailable() {
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(
-        content: Text(AppL10n.of(context).featureUnavailable),
-        duration: const Duration(seconds: 1),
-        behavior: SnackBarBehavior.floating,
-      ),
+  Future<void> _signInWithEmailLink() async {
+    final token = await showEmailLinkDialog(
+      context,
+      purpose: EmailLinkPurpose.signIn,
+      initialEmail: _emailCtrl.text.trim(),
     );
+    if (!mounted ||
+        token == null ||
+        ref.read(authControllerProvider).isLoading) {
+      return;
+    }
+    _signingInWithLink = true;
+    try {
+      await ref.read(authControllerProvider.notifier).loginWithMagicLink(token);
+    } finally {
+      _signingInWithLink = false;
+    }
   }
 
   @override
@@ -157,7 +169,11 @@ class _LoginScreenState extends ConsumerState<LoginScreen>
         },
         error: (e, _) {
           if (!mounted) return;
-          final msg = _loginErrorMessage(context, e);
+          final status = e is DioException ? e.response?.statusCode : null;
+          final msg =
+              _signingInWithLink && const {400, 401, 404}.contains(status)
+                  ? l.authEmailLinkRejected
+                  : _loginErrorMessage(context, e);
           ScaffoldMessenger.of(context)
               .showSnackBar(SnackBar(content: Text(safeText(msg))));
         },
@@ -185,6 +201,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen>
     }
 
     final isLoading = ref.watch(authControllerProvider).isLoading;
+    final methods = ref.watch(serverLoginOptionsProvider).asData?.value;
 
     return Scaffold(
       body: SafeArea(
@@ -323,10 +340,6 @@ class _LoginScreenState extends ConsumerState<LoginScreen>
                           ),
                         ),
                       ),
-                      TextButton(
-                        onPressed: _showUnavailable,
-                        child: Text(l.loginForgotPassword),
-                      ),
                     ],
                   ),
                   const SizedBox(height: 8),
@@ -338,16 +351,12 @@ class _LoginScreenState extends ConsumerState<LoginScreen>
                   const SizedBox(height: 16),
                   _TertiaryRow(
                     actions: [
-                      _TertiaryAction(
-                        icon: Icons.auto_awesome_outlined,
-                        label: l.loginMagicLink,
-                        onTap: _showUnavailable,
-                      ),
-                      _TertiaryAction(
-                        icon: Icons.fingerprint,
-                        label: l.loginPasskey,
-                        onTap: _showUnavailable,
-                      ),
+                      if (methods?.magicLink == true && !isLoading)
+                        _TertiaryAction(
+                          icon: Icons.auto_awesome_outlined,
+                          label: l.loginMagicLink,
+                          onTap: _signInWithEmailLink,
+                        ),
                       _TertiaryAction(
                         icon: Icons.dns_outlined,
                         label: l.loginSwitchServer,
@@ -366,7 +375,9 @@ class _LoginScreenState extends ConsumerState<LoginScreen>
                         ),
                       ),
                       TextButton(
-                        onPressed: () => context.go('/register'),
+                        onPressed: !isLoading && methods?.openSignup != false
+                            ? () => context.go('/register')
+                            : null,
                         child: Text(l.loginSignUp),
                       ),
                     ],

@@ -22,15 +22,75 @@ class AuthApi {
   }
 
   Future<AuthResponse> login(LoginRequest request) async {
+    return _login(request.toJson());
+  }
+
+  Future<AuthResponse> _login(Map<String, dynamic> data) async {
     final resp = await _dio.post(
       '/api/token/login',
-      data: request.toJson(),
-      // A 401 here means wrong credentials, not an expired access token —
-      // skip the auth interceptor's refresh-and-retry so the real error
-      // (ApiException) reaches the caller instead of a generic one.
+      data: data,
+      // A rejected credential here does not invalidate the active session.
       options: Options(extra: {kSkipRefreshOn401: true}),
     );
     return AuthResponse.fromJson(resp.data as Map<String, dynamic>);
+  }
+
+  Future<AuthResponse> loginWithMagicLink({
+    required String magicToken,
+    required String device,
+    String? deviceToken,
+    String? signupName,
+  }) =>
+      _login({
+        'credential': {
+          'type': 'magiclink',
+          'magic_token': magicToken,
+          if (signupName != null) 'extra_name': signupName,
+        },
+        'device': device,
+        if (deviceToken != null) 'device_token': deviceToken,
+      });
+
+  Future<void> sendLoginMagicLink(String email) async {
+    await _dio.post<String>(
+      '/api/user/send_login_magic_link',
+      queryParameters: {'email': email},
+      options: Options(
+        responseType: ResponseType.plain,
+        extra: {kSkipRefreshOn401: true},
+      ),
+    );
+  }
+
+  Future<ServerLoginOptions> loginOptions() async {
+    final response =
+        await _dio.get<Map<String, dynamic>>('/api/admin/login/config');
+    final data = response.data ?? const {};
+    var smtp = false;
+    if (data['magic_link'] == true) {
+      try {
+        smtp = (await _dio.get('/api/admin/smtp/enabled')).data == true;
+      } on DioException {
+        // The login configuration remains usable without the SMTP flag.
+      }
+    }
+    return ServerLoginOptions(
+      magicLink: smtp,
+      openSignup: data['who_can_sign_up'] != 'InvitationOnly',
+    );
+  }
+
+  Future<String?> frontendUrl() async {
+    try {
+      return (await _dio.get<String>(
+        '/api/admin/system/frontend_url',
+        options: Options(responseType: ResponseType.plain),
+      ))
+          .data
+          ?.trim();
+    } on DioException {
+      return null;
+    }
   }
 
   /// Try the app's MD5 credential first, then the web client's original
@@ -68,24 +128,28 @@ class AuthApi {
     required String name,
     String? magicToken,
   }) async {
-    final resp = await _dio.post(
-      '/api/user/register',
-      data: {
-        'email': email,
-        'password': hashPassword(password),
-        'name': name,
-        if (magicToken != null) 'magic_token': magicToken,
-      },
-    );
+    return _register({
+      'email': email,
+      'password': hashPassword(password),
+      'name': name,
+      if (magicToken != null) 'magic_token': magicToken,
+    });
+  }
+
+  Future<AuthResponse> registerConfirmed({
+    required String name,
+    required String magicToken,
+  }) =>
+      _register({'name': name, 'magic_token': magicToken, 'device': 'flutter'});
+
+  Future<AuthResponse> _register(Map<String, dynamic> data) async {
+    final resp = await _dio.post('/api/user/register', data: data);
     return AuthResponse.fromJson(resp.data as Map<String, dynamic>);
   }
 
-  /// Re-mints a registration magic token bound to [email]/[password]. On a
-  /// server with SMTP confirmation disabled this returns a fresh,
-  /// already-confirmed token usable immediately with [register]; with SMTP
-  /// enabled it instead emails a confirmation link and withholds the token
-  /// (`mailIsSent: true, newMagicToken: ""`) — that flow isn't implemented by
-  /// this client yet.
+  /// Re-mints the invite token with the submitted credentials. A server
+  /// requiring confirmation sends a link that supplies the token to
+  /// [registerConfirmed].
   ///
   /// [password] is hashed the same way as [register]'s — the server embeds
   /// it verbatim as `extra_password` and later feeds it through the exact
@@ -143,6 +207,21 @@ class AuthApi {
     return VoceUser.fromJson(resp.data as Map<String, dynamic>);
   }
 }
+
+class ServerLoginOptions {
+  const ServerLoginOptions({
+    required this.magicLink,
+    required this.openSignup,
+  });
+
+  final bool magicLink;
+  final bool openSignup;
+}
+
+final serverLoginOptionsProvider =
+    FutureProvider.autoDispose<ServerLoginOptions>(
+  (ref) => ref.watch(authApiProvider).loginOptions(),
+);
 
 @riverpod
 AuthApi authApi(Ref ref) {

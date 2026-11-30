@@ -1444,4 +1444,31 @@ class AppL10nZh extends AppL10n {
 
   @override
   String get voiceStartFailed => '无法发起通话。';
+
+  @override
+  String get authSendEmailLink => '发送邮件链接';
+
+  @override
+  String get authEmailLinkSent => '请查收邮件，并将链接粘贴到下方。';
+
+  @override
+  String get authEmailLinkSendFailed => '无法发送邮件链接，请重试。';
+
+  @override
+  String get authPasteEmailLink => '粘贴邮件中的链接';
+
+  @override
+  String get authEmailLinkInvalid => '请输入当前服务器为此操作发送的完整邮件链接。';
+
+  @override
+  String get authEmailLinkRejected => '邮件链接可能无效、已过期或已使用。';
+
+  @override
+  String get authConfirmEmailLink => '通过邮件确认注册';
+
+  @override
+  String get authRegisterWithEmailLink => '使用邮件链接注册';
+
+  @override
+  String get authRegistrationLinkSent => '请查收邮件，然后粘贴确认链接以完成注册。';
 }

@@ -104,6 +104,50 @@ void main() {
     });
   });
 
+  test('email-link login sends the token and optional signup name', () async {
+    final adapter = _LoginAdapter([200, 200]);
+    final dio = Dio()..httpClientAdapter = adapter;
+    addTearDown(dio.close);
+    final api = AuthApi(dio);
+
+    await api.loginWithMagicLink(magicToken: 'login-link', device: 'flutter');
+    await api.loginWithMagicLink(
+      magicToken: 'signup-link',
+      device: 'flutter',
+      signupName: 'New User',
+    );
+
+    expect(adapter.requests.map((r) => r.path), [
+      '/api/token/login',
+      '/api/token/login',
+    ]);
+    expect(adapter.bodies.map((b) => b['credential']), [
+      {'type': 'magiclink', 'magic_token': 'login-link'},
+      {
+        'type': 'magiclink',
+        'magic_token': 'signup-link',
+        'extra_name': 'New User'
+      },
+    ]);
+  });
+
+  test('confirmed registration sends only the token and profile name',
+      () async {
+    final adapter = _LoginAdapter([200]);
+    final dio = Dio()..httpClientAdapter = adapter;
+    addTearDown(dio.close);
+
+    await AuthApi(dio)
+        .registerConfirmed(name: 'New User', magicToken: 'confirmed');
+
+    expect(adapter.requests.single.path, '/api/user/register');
+    expect(adapter.bodies.single, {
+      'name': 'New User',
+      'magic_token': 'confirmed',
+      'device': 'flutter',
+    });
+  });
+
   test('deleteCurrentAccount sends DELETE to the current-user endpoint',
       () async {
     final dio = Dio(BaseOptions(baseUrl: 'https://chat.example.com/api'));

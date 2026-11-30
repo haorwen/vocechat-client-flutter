@@ -9,6 +9,8 @@ import '../../../l10n/generated/app_localizations.dart';
 import '../../../shared/utils/email_validator.dart';
 import '../../../shared/widgets/primary_button.dart';
 import '../application/auth_controller.dart';
+import '../data/auth_api.dart';
+import 'magic_link_dialog.dart';
 
 class RegisterScreen extends ConsumerStatefulWidget {
   const RegisterScreen({super.key, this.magicToken});
@@ -31,6 +33,8 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen> {
   final _confirmCtrl = TextEditingController();
   bool _obscurePass = true;
   bool _obscureConfirm = true;
+  bool _emailSent = false;
+  bool _usingEmailLink = false;
 
   @override
   void dispose() {
@@ -56,20 +60,36 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen> {
         );
   }
 
-  Future<void> _sendMagicLink() async {
+  Future<void> _useEmailLink(EmailLinkPurpose purpose) async {
     final l = AppL10n.of(context);
-    final email = _emailCtrl.text.trim();
-    if (email.isEmpty) {
+    final name = _nameCtrl.text.trim();
+    if (name.length < 2) {
       ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text(l.registerEmailFirst)),
+        SnackBar(content: Text(l.registerNameTooShort)),
       );
       return;
     }
-    // Magic-link registration is not implemented on this server version —
-    // say so instead of faking a success message.
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(content: Text(l.featureUnavailable)),
+    final token = await showEmailLinkDialog(
+      context,
+      purpose: purpose,
+      initialEmail: _emailCtrl.text.trim(),
     );
+    if (!mounted ||
+        token == null ||
+        ref.read(authControllerProvider).isLoading) {
+      return;
+    }
+    _usingEmailLink = true;
+    try {
+      final auth = ref.read(authControllerProvider.notifier);
+      if (purpose == EmailLinkPurpose.confirmRegistration) {
+        await auth.registerConfirmed(name, token);
+      } else {
+        await auth.loginWithMagicLink(token, signupName: name);
+      }
+    } finally {
+      _usingEmailLink = false;
+    }
   }
 
   @override
@@ -88,8 +108,15 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen> {
         },
         error: (e, _) {
           if (!mounted) return;
-          final msg = _registerErrorMessage(
-              context, e, isInvite: widget.magicToken != null);
+          if (e is InviteRequiresEmailConfirmationException) {
+            setState(() => _emailSent = true);
+            return;
+          }
+          final status = e is DioException ? e.response?.statusCode : null;
+          final msg = _usingEmailLink && const {400, 401, 404}.contains(status)
+              ? l.authEmailLinkRejected
+              : _registerErrorMessage(context, e,
+                  isInvite: widget.magicToken != null);
           ScaffoldMessenger.of(context)
               .showSnackBar(SnackBar(content: Text(safeText(msg))));
         },
@@ -97,6 +124,7 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen> {
     });
 
     final isLoading = ref.watch(authControllerProvider).isLoading;
+    final methods = ref.watch(serverLoginOptionsProvider).asData?.value;
 
     return Scaffold(
       appBar: AppBar(
@@ -106,181 +134,183 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen> {
       ),
       body: SafeArea(
         child: SingleChildScrollView(
-          padding:
-              const EdgeInsets.symmetric(horizontal: 28, vertical: 24),
+          padding: const EdgeInsets.symmetric(horizontal: 28, vertical: 24),
           child: Form(
             key: _formKey,
             child: AutofillGroup(
               child: Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                Text(
-                  l.registerHeader,
-                  style: theme.textTheme.headlineSmall?.copyWith(
-                    fontWeight: FontWeight.w700,
-                  ),
-                ),
-                const SizedBox(height: 6),
-                Text(
-                  l.registerSubtitle,
-                  style: theme.textTheme.bodyMedium?.copyWith(
-                    color: cs.onSurfaceVariant,
-                  ),
-                ),
-                const SizedBox(height: 32),
-                TextFormField(
-                  controller: _nameCtrl,
-                  decoration: InputDecoration(
-                    labelText: l.registerName,
-                    prefixIcon: const Icon(Icons.person_outline),
-                    border: const OutlineInputBorder(
-                      borderRadius:
-                          BorderRadius.all(Radius.circular(12)),
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  Text(
+                    l.registerHeader,
+                    style: theme.textTheme.headlineSmall?.copyWith(
+                      fontWeight: FontWeight.w700,
                     ),
                   ),
-                  textCapitalization: TextCapitalization.words,
-                  textInputAction: TextInputAction.next,
-                  autofillHints: const [AutofillHints.name],
-                  validator: (v) {
-                    if (v == null || v.trim().isEmpty) {
-                      return l.registerNameRequired;
-                    }
-                    if (v.trim().length < 2) {
-                      return l.registerNameTooShort;
-                    }
-                    return null;
-                  },
-                ),
-                const SizedBox(height: 14),
-                TextFormField(
-                  controller: _emailCtrl,
-                  decoration: InputDecoration(
-                    labelText: l.loginEmail,
-                    prefixIcon: const Icon(Icons.email_outlined),
-                    border: const OutlineInputBorder(
-                      borderRadius:
-                          BorderRadius.all(Radius.circular(12)),
+                  const SizedBox(height: 6),
+                  Text(
+                    l.registerSubtitle,
+                    style: theme.textTheme.bodyMedium?.copyWith(
+                      color: cs.onSurfaceVariant,
                     ),
                   ),
-                  keyboardType: TextInputType.emailAddress,
-                  textInputAction: TextInputAction.next,
-                  autofillHints: const [AutofillHints.email],
-                  validator: (v) {
-                    if (v == null || v.trim().isEmpty) {
-                      return l.registerEmailRequired;
-                    }
-                    if (!isValidEmail(v)) {
-                      return l.registerEmailInvalid;
-                    }
-                    return null;
-                  },
-                ),
-                const SizedBox(height: 14),
-                TextFormField(
-                  controller: _passwordCtrl,
-                  decoration: InputDecoration(
-                    labelText: l.loginPassword,
-                    prefixIcon: const Icon(Icons.lock_outline),
-                    border: const OutlineInputBorder(
-                      borderRadius:
-                          BorderRadius.all(Radius.circular(12)),
+                  const SizedBox(height: 32),
+                  TextFormField(
+                    controller: _nameCtrl,
+                    decoration: InputDecoration(
+                      labelText: l.registerName,
+                      prefixIcon: const Icon(Icons.person_outline),
+                      border: const OutlineInputBorder(
+                        borderRadius: BorderRadius.all(Radius.circular(12)),
+                      ),
                     ),
-                    suffixIcon: IconButton(
-                      tooltip: _obscurePass
-                          ? l.tooltipShowPassword
-                          : l.tooltipHidePassword,
-                      icon: Icon(_obscurePass
-                          ? Icons.visibility_off_outlined
-                          : Icons.visibility_outlined),
-                      onPressed: () =>
-                          setState(() => _obscurePass = !_obscurePass),
-                    ),
+                    textCapitalization: TextCapitalization.words,
+                    textInputAction: TextInputAction.next,
+                    autofillHints: const [AutofillHints.name],
+                    validator: (v) {
+                      if (v == null || v.trim().isEmpty) {
+                        return l.registerNameRequired;
+                      }
+                      if (v.trim().length < 2) {
+                        return l.registerNameTooShort;
+                      }
+                      return null;
+                    },
                   ),
-                  obscureText: _obscurePass,
-                  textInputAction: TextInputAction.next,
-                  autofillHints: const [AutofillHints.newPassword],
-                  validator: (v) {
-                    if (v == null || v.isEmpty) {
-                      return l.registerPasswordRequired;
-                    }
-                    if (v.length < 6) {
-                      return l.registerPasswordTooShort;
-                    }
-                    return null;
-                  },
-                ),
-                const SizedBox(height: 14),
-                TextFormField(
-                  controller: _confirmCtrl,
-                  decoration: InputDecoration(
-                    labelText: l.registerConfirmPassword,
-                    prefixIcon: const Icon(Icons.lock_outline),
-                    border: const OutlineInputBorder(
-                      borderRadius:
-                          BorderRadius.all(Radius.circular(12)),
+                  const SizedBox(height: 14),
+                  TextFormField(
+                    controller: _emailCtrl,
+                    decoration: InputDecoration(
+                      labelText: l.loginEmail,
+                      prefixIcon: const Icon(Icons.email_outlined),
+                      border: const OutlineInputBorder(
+                        borderRadius: BorderRadius.all(Radius.circular(12)),
+                      ),
                     ),
-                    suffixIcon: IconButton(
-                      tooltip: _obscureConfirm
-                          ? l.tooltipShowPassword
-                          : l.tooltipHidePassword,
-                      icon: Icon(_obscureConfirm
-                          ? Icons.visibility_off_outlined
-                          : Icons.visibility_outlined),
-                      onPressed: () => setState(
-                          () => _obscureConfirm = !_obscureConfirm),
-                    ),
+                    keyboardType: TextInputType.emailAddress,
+                    textInputAction: TextInputAction.next,
+                    autofillHints: const [AutofillHints.email],
+                    validator: (v) {
+                      if (v == null || v.trim().isEmpty) {
+                        return l.registerEmailRequired;
+                      }
+                      if (!isValidEmail(v)) {
+                        return l.registerEmailInvalid;
+                      }
+                      return null;
+                    },
                   ),
-                  obscureText: _obscureConfirm,
-                  textInputAction: TextInputAction.done,
-                  autofillHints: const [AutofillHints.newPassword],
-                  onFieldSubmitted: (_) => _createAccount(),
-                  validator: (v) {
-                    if (v == null || v.isEmpty) {
-                      return l.registerConfirmRequired;
-                    }
-                    if (v != _passwordCtrl.text) {
-                      return l.registerConfirmMismatch;
-                    }
-                    return null;
-                  },
-                ),
-                const SizedBox(height: 28),
-                PrimaryButton(
-                  label: l.registerCreate,
-                  isLoading: isLoading,
-                  onPressed: isLoading ? null : _createAccount,
-                ),
-                // "Send invitation link instead" only makes sense for an
-                // open sign-up — if we're already here via an invite link,
-                // offering to send another one is a dead end.
-                if (widget.magicToken == null) ...[
-                  const SizedBox(height: 12),
-                  OutlinedButton.icon(
-                    onPressed: _sendMagicLink,
-                    icon: const Icon(Icons.auto_awesome_outlined,
-                        size: 18),
-                    label:
-                        Text(l.registerMagicLink),
-                    style: OutlinedButton.styleFrom(
-                      minimumSize: const Size(double.infinity, 44),
+                  const SizedBox(height: 14),
+                  TextFormField(
+                    controller: _passwordCtrl,
+                    decoration: InputDecoration(
+                      labelText: l.loginPassword,
+                      prefixIcon: const Icon(Icons.lock_outline),
+                      border: const OutlineInputBorder(
+                        borderRadius: BorderRadius.all(Radius.circular(12)),
+                      ),
+                      suffixIcon: IconButton(
+                        tooltip: _obscurePass
+                            ? l.tooltipShowPassword
+                            : l.tooltipHidePassword,
+                        icon: Icon(_obscurePass
+                            ? Icons.visibility_off_outlined
+                            : Icons.visibility_outlined),
+                        onPressed: () =>
+                            setState(() => _obscurePass = !_obscurePass),
+                      ),
                     ),
+                    obscureText: _obscurePass,
+                    textInputAction: TextInputAction.next,
+                    autofillHints: const [AutofillHints.newPassword],
+                    validator: (v) {
+                      if (v == null || v.isEmpty) {
+                        return l.registerPasswordRequired;
+                      }
+                      if (v.length < 6) {
+                        return l.registerPasswordTooShort;
+                      }
+                      return null;
+                    },
                   ),
-                ],
-                const SizedBox(height: 24),
-                Row(
-                  mainAxisAlignment: MainAxisAlignment.center,
-                  children: [
-                    Text(
-                      l.registerHaveAccount,
-                      style: theme.textTheme.bodyMedium,
+                  const SizedBox(height: 14),
+                  TextFormField(
+                    controller: _confirmCtrl,
+                    decoration: InputDecoration(
+                      labelText: l.registerConfirmPassword,
+                      prefixIcon: const Icon(Icons.lock_outline),
+                      border: const OutlineInputBorder(
+                        borderRadius: BorderRadius.all(Radius.circular(12)),
+                      ),
+                      suffixIcon: IconButton(
+                        tooltip: _obscureConfirm
+                            ? l.tooltipShowPassword
+                            : l.tooltipHidePassword,
+                        icon: Icon(_obscureConfirm
+                            ? Icons.visibility_off_outlined
+                            : Icons.visibility_outlined),
+                        onPressed: () =>
+                            setState(() => _obscureConfirm = !_obscureConfirm),
+                      ),
                     ),
-                    TextButton(
-                      onPressed: () => context.go('/login'),
-                      child: Text(l.loginSignIn),
+                    obscureText: _obscureConfirm,
+                    textInputAction: TextInputAction.done,
+                    autofillHints: const [AutofillHints.newPassword],
+                    onFieldSubmitted: (_) => _createAccount(),
+                    validator: (v) {
+                      if (v == null || v.isEmpty) {
+                        return l.registerConfirmRequired;
+                      }
+                      if (v != _passwordCtrl.text) {
+                        return l.registerConfirmMismatch;
+                      }
+                      return null;
+                    },
+                  ),
+                  const SizedBox(height: 28),
+                  PrimaryButton(
+                    label: l.registerCreate,
+                    isLoading: isLoading,
+                    onPressed: isLoading ? null : _createAccount,
+                  ),
+                  if (_emailSent)
+                    Padding(
+                      padding: const EdgeInsets.only(top: 12),
+                      child: Text(l.authRegistrationLinkSent),
+                    ),
+                  if (widget.magicToken != null ||
+                      methods?.magicLink == true) ...[
+                    const SizedBox(height: 12),
+                    OutlinedButton.icon(
+                      onPressed: isLoading
+                          ? null
+                          : () => _useEmailLink(widget.magicToken != null
+                              ? EmailLinkPurpose.confirmRegistration
+                              : EmailLinkPurpose.signUp),
+                      icon: const Icon(Icons.auto_awesome_outlined, size: 18),
+                      label: Text(widget.magicToken != null
+                          ? l.authConfirmEmailLink
+                          : l.authRegisterWithEmailLink),
+                      style: OutlinedButton.styleFrom(
+                        minimumSize: const Size(double.infinity, 44),
+                      ),
                     ),
                   ],
-                ),
-              ],
+                  const SizedBox(height: 24),
+                  Row(
+                    mainAxisAlignment: MainAxisAlignment.center,
+                    children: [
+                      Text(
+                        l.registerHaveAccount,
+                        style: theme.textTheme.bodyMedium,
+                      ),
+                      TextButton(
+                        onPressed: () => context.go('/login'),
+                        child: Text(l.loginSignIn),
+                      ),
+                    ],
+                  ),
+                ],
               ),
             ),
           ),
@@ -290,23 +320,15 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen> {
   }
 }
 
-/// Maps a registration failure to a specific, localized reason. Status codes
-/// follow the server's `RegisterUserResponse`
-/// (`vocechat-server/src/api/user.rs`). [isInvite] disambiguates a 403: for
-/// an invite-link registration it means the token's server has SMTP
-/// confirmation enabled (unsupported here); for an open sign-up it means
-/// `who_can_sign_up` rejected registration entirely.
+/// Maps registration failures according to the server's RegisterUserResponse.
 String _registerErrorMessage(BuildContext context, Object error,
     {required bool isInvite}) {
   final l = AppL10n.of(context);
-  if (error is InviteRequiresEmailConfirmationException) {
-    return l.registerInviteRequiresEmailConfirmation;
-  }
   if (error is DioException && error.error is ApiException) {
     final status = (error.error as ApiException).status;
     return switch (status) {
       412 => l.inviteLinkExpired,
-      403 when isInvite => l.registerInviteRequiresEmailConfirmation,
+      403 when isInvite => l.inviteLinkExpired,
       0 => l.loginErrorCannotReachServer,
       _ => (error.error as ApiException).message,
     };

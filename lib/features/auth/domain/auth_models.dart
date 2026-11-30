@@ -113,8 +113,7 @@ class RenewResponse with _$RenewResponse {
 
 /// Response of `POST /api/user/send_reg_magic_link`. When the server has
 /// SMTP confirmation enabled, [mailIsSent] is true and [newMagicToken] is
-/// withheld (empty) — the client must wait for the user to click the
-/// confirmation link emailed to them (not supported by this client yet).
+/// withheld (empty). The email contains the token to finish registration.
 /// When SMTP is disabled, [mailIsSent] is false and [newMagicToken] is a
 /// fresh, already-confirmed token usable immediately with `register()`.
 @freezed

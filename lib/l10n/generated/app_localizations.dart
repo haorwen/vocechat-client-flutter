@@ -2824,6 +2824,60 @@ abstract class AppL10n {
   /// In en, this message translates to:
   /// **'Could not start the call.'**
   String get voiceStartFailed;
+
+  /// No description provided for @authSendEmailLink.
+  ///
+  /// In en, this message translates to:
+  /// **'Send email link'**
+  String get authSendEmailLink;
+
+  /// No description provided for @authEmailLinkSent.
+  ///
+  /// In en, this message translates to:
+  /// **'Check your email and paste the link below.'**
+  String get authEmailLinkSent;
+
+  /// No description provided for @authEmailLinkSendFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not request the email link. Try again.'**
+  String get authEmailLinkSendFailed;
+
+  /// No description provided for @authPasteEmailLink.
+  ///
+  /// In en, this message translates to:
+  /// **'Paste the link from your email'**
+  String get authPasteEmailLink;
+
+  /// No description provided for @authEmailLinkInvalid.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter the full email link for this server and action.'**
+  String get authEmailLinkInvalid;
+
+  /// No description provided for @authEmailLinkRejected.
+  ///
+  /// In en, this message translates to:
+  /// **'The email link may be invalid, expired, or already used.'**
+  String get authEmailLinkRejected;
+
+  /// No description provided for @authConfirmEmailLink.
+  ///
+  /// In en, this message translates to:
+  /// **'Confirm registration by email'**
+  String get authConfirmEmailLink;
+
+  /// No description provided for @authRegisterWithEmailLink.
+  ///
+  /// In en, this message translates to:
+  /// **'Register with an email link'**
+  String get authRegisterWithEmailLink;
+
+  /// No description provided for @authRegistrationLinkSent.
+  ///
+  /// In en, this message translates to:
+  /// **'Check your email, then paste the confirmation link to finish signing up.'**
+  String get authRegistrationLinkSent;
 }
 
 class _AppL10nDelegate extends LocalizationsDelegate<AppL10n> {
