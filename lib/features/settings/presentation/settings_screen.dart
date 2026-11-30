@@ -32,6 +32,7 @@ import '../application/server_version_provider.dart';
 import '../data/user_api.dart';
 import 'avo_settings_screen.dart';
 import 'font_size_settings_card.dart';
+import 'server_files_screen.dart';
 
 // ---------------------------------------------------------------------------
 // SettingsScreen — port of vocechat-web's settings page.
@@ -1487,6 +1488,7 @@ class _StoragePaneState extends ConsumerState<_StoragePane> {
   Widget build(BuildContext context) {
     final l = AppL10n.of(context);
     final usageAsync = ref.watch(cacheUsageBytesProvider);
+    final auth = ref.watch(authControllerProvider).valueOrNull;
     final mediaMode = ref.watch(mediaPreviewModeProvider).valueOrNull;
     return _Card(
       child: Column(
@@ -1509,6 +1511,15 @@ class _StoragePaneState extends ConsumerState<_StoragePane> {
                     onTap: () => _selectMediaMode(mediaMode),
                   ),
           ),
+          if (auth is AuthStateAuthenticated && auth.user.isAdmin)
+            _LabeledRow(
+              label: l.serverFilesTitle,
+              value: l.serverFilesSubtitle,
+              trailing: _SecondaryButton(
+                label: l.actionOpen,
+                onTap: () => showServerFiles(context),
+              ),
+            ),
           Padding(
             padding: const EdgeInsets.only(top: 4),
             child: _SecondaryButton(

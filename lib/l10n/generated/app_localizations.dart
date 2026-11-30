@@ -2962,6 +2962,114 @@ abstract class AppL10n {
   /// In en, this message translates to:
   /// **'Could not save notification settings.'**
   String get notificationsSaveFailed;
+
+  /// No description provided for @serverFilesTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Server files'**
+  String get serverFilesTitle;
+
+  /// No description provided for @serverFilesSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Browse uploaded files'**
+  String get serverFilesSubtitle;
+
+  /// No description provided for @serverFilesType.
+  ///
+  /// In en, this message translates to:
+  /// **'File type'**
+  String get serverFilesType;
+
+  /// No description provided for @serverFilesDate.
+  ///
+  /// In en, this message translates to:
+  /// **'Uploaded'**
+  String get serverFilesDate;
+
+  /// No description provided for @serverFilesChannel.
+  ///
+  /// In en, this message translates to:
+  /// **'Channel'**
+  String get serverFilesChannel;
+
+  /// No description provided for @serverFilesDocuments.
+  ///
+  /// In en, this message translates to:
+  /// **'Documents'**
+  String get serverFilesDocuments;
+
+  /// No description provided for @serverFilesImages.
+  ///
+  /// In en, this message translates to:
+  /// **'Images'**
+  String get serverFilesImages;
+
+  /// No description provided for @serverFilesAudio.
+  ///
+  /// In en, this message translates to:
+  /// **'Audio'**
+  String get serverFilesAudio;
+
+  /// No description provided for @serverFilesVideo.
+  ///
+  /// In en, this message translates to:
+  /// **'Video'**
+  String get serverFilesVideo;
+
+  /// No description provided for @serverFilesAll.
+  ///
+  /// In en, this message translates to:
+  /// **'All'**
+  String get serverFilesAll;
+
+  /// No description provided for @serverFilesPrevious.
+  ///
+  /// In en, this message translates to:
+  /// **'Previous page'**
+  String get serverFilesPrevious;
+
+  /// No description provided for @serverFilesNext.
+  ///
+  /// In en, this message translates to:
+  /// **'Next page'**
+  String get serverFilesNext;
+
+  /// No description provided for @serverFilesPage.
+  ///
+  /// In en, this message translates to:
+  /// **'Page {page}'**
+  String serverFilesPage(int page);
+
+  /// No description provided for @serverFilesLastDays.
+  ///
+  /// In en, this message translates to:
+  /// **'{days, plural, one{Last day} other{Last {days} days}}'**
+  String serverFilesLastDays(int days);
+
+  /// No description provided for @serverFilesForbidden.
+  ///
+  /// In en, this message translates to:
+  /// **'Only server administrators can view these files.'**
+  String get serverFilesForbidden;
+
+  /// No description provided for @serverFilesUnavailable.
+  ///
+  /// In en, this message translates to:
+  /// **'This server does not provide file browsing.'**
+  String get serverFilesUnavailable;
+
+  /// No description provided for @serverFilesLoadFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not load server files.'**
+  String get serverFilesLoadFailed;
+
+  /// No description provided for @serverFilesEmpty.
+  ///
+  /// In en, this message translates to:
+  /// **'No files on this page.'**
+  String get serverFilesEmpty;
 }
 
 class _AppL10nDelegate extends LocalizationsDelegate<AppL10n> {

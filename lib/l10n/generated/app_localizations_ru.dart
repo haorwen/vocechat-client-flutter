@@ -1,3 +1,5 @@
+import 'package:intl/intl.dart' as intl;
+
 import 'app_localizations.dart';
 
 // ignore_for_file: type=lint
@@ -1513,4 +1515,68 @@ class AppL10nRu extends AppL10n {
 
   @override
   String get notificationsSaveFailed => 'Could not save notification settings.';
+
+  @override
+  String get serverFilesTitle => 'Server files';
+
+  @override
+  String get serverFilesSubtitle => 'Browse uploaded files';
+
+  @override
+  String get serverFilesType => 'File type';
+
+  @override
+  String get serverFilesDate => 'Uploaded';
+
+  @override
+  String get serverFilesChannel => 'Channel';
+
+  @override
+  String get serverFilesDocuments => 'Documents';
+
+  @override
+  String get serverFilesImages => 'Images';
+
+  @override
+  String get serverFilesAudio => 'Audio';
+
+  @override
+  String get serverFilesVideo => 'Video';
+
+  @override
+  String get serverFilesAll => 'All';
+
+  @override
+  String get serverFilesPrevious => 'Previous page';
+
+  @override
+  String get serverFilesNext => 'Next page';
+
+  @override
+  String serverFilesPage(int page) {
+    return 'Page $page';
+  }
+
+  @override
+  String serverFilesLastDays(int days) {
+    String _temp0 = intl.Intl.pluralLogic(
+      days,
+      locale: localeName,
+      other: 'Last $days days',
+      one: 'Last day',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get serverFilesForbidden => 'Only server administrators can view these files.';
+
+  @override
+  String get serverFilesUnavailable => 'This server does not provide file browsing.';
+
+  @override
+  String get serverFilesLoadFailed => 'Could not load server files.';
+
+  @override
+  String get serverFilesEmpty => 'No files on this page.';
 }

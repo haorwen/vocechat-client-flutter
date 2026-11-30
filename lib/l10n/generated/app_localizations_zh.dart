@@ -1,3 +1,5 @@
+import 'package:intl/intl.dart' as intl;
+
 import 'app_localizations.dart';
 
 // ignore_for_file: type=lint
@@ -1513,4 +1515,62 @@ class AppL10nZh extends AppL10n {
 
   @override
   String get notificationsSaveFailed => '无法保存通知设置。';
+
+  @override
+  String get serverFilesTitle => '服务器文件';
+
+  @override
+  String get serverFilesSubtitle => '浏览已上传的文件';
+
+  @override
+  String get serverFilesType => '文件类型';
+
+  @override
+  String get serverFilesDate => '上传日期';
+
+  @override
+  String get serverFilesChannel => '频道';
+
+  @override
+  String get serverFilesDocuments => '文档';
+
+  @override
+  String get serverFilesImages => '图片';
+
+  @override
+  String get serverFilesAudio => '音频';
+
+  @override
+  String get serverFilesVideo => '视频';
+
+  @override
+  String get serverFilesAll => '全部';
+
+  @override
+  String get serverFilesPrevious => '上一页';
+
+  @override
+  String get serverFilesNext => '下一页';
+
+  @override
+  String serverFilesPage(int page) {
+    return '第 $page 页';
+  }
+
+  @override
+  String serverFilesLastDays(int days) {
+    return '最近 $days 天';
+  }
+
+  @override
+  String get serverFilesForbidden => '仅服务器管理员可查看这些文件。';
+
+  @override
+  String get serverFilesUnavailable => '当前服务器不支持浏览文件。';
+
+  @override
+  String get serverFilesLoadFailed => '无法加载服务器文件。';
+
+  @override
+  String get serverFilesEmpty => '这一页没有文件。';
 }
