@@ -3136,6 +3136,18 @@ abstract class AppL10n {
   /// In en, this message translates to:
   /// **'Google sign-in failed. Check the server and app’s Google configuration.'**
   String get authGoogleFailed;
+
+  /// No description provided for @authGithubSignIn.
+  ///
+  /// In en, this message translates to:
+  /// **'Sign in with GitHub'**
+  String get authGithubSignIn;
+
+  /// No description provided for @authGithubFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'GitHub sign-in could not finish. Close this page and try again.'**
+  String get authGithubFailed;
 }
 
 class _AppL10nDelegate extends LocalizationsDelegate<AppL10n> {

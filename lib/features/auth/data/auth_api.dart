@@ -7,6 +7,7 @@ import 'package:riverpod_annotation/riverpod_annotation.dart';
 
 import '../../../core/network/dio_client.dart';
 import '../domain/auth_models.dart';
+import 'github_authorization.dart';
 import 'passkey_api.dart';
 
 part 'auth_api.g.dart';
@@ -75,6 +76,30 @@ class AuthApi {
     return clientId;
   }
 
+  Future<GithubAuthorization> startGithubAuthorization() async {
+    final response = await _dio.get<Map<String, dynamic>>(
+      '/api/admin/github_auth/public_config',
+    );
+    final configuredFrontend = await frontendUrl();
+    return GithubAuthorization(
+      clientId: (response.data?['client_id'] as String?)?.trim() ?? '',
+      frontend: Uri.parse(configuredFrontend?.isNotEmpty == true
+          ? configuredFrontend!
+          : _dio.options.baseUrl),
+    );
+  }
+
+  Future<AuthResponse> loginWithGithub(
+    String code, {
+    required String device,
+    String? deviceToken,
+  }) =>
+      _login({
+        'credential': {'type': 'github', 'code': code},
+        'device': device,
+        if (deviceToken != null) 'device_token': deviceToken,
+      });
+
   Future<AuthResponse> loginWithPasskey(
     String challengeId,
     Map<String, dynamic> assertion,
@@ -108,8 +133,8 @@ class AuthApi {
       magicLink: smtp,
       passkey: data['passkey'] == true,
       google: data['google'] == true,
-      browserLogin: data['github'] == true ||
-          data['metamask'] == true ||
+      github: data['github'] == true,
+      browserLogin: data['metamask'] == true ||
           (data['oidc'] is List &&
               (data['oidc'] as List)
                   .any((item) => item is Map && item['enable'] == true)),
@@ -251,6 +276,7 @@ class ServerLoginOptions {
     required this.magicLink,
     required this.passkey,
     this.google = false,
+    this.github = false,
     required this.browserLogin,
     required this.openSignup,
     required this.guest,
@@ -259,6 +285,7 @@ class ServerLoginOptions {
   final bool magicLink;
   final bool passkey;
   final bool google;
+  final bool github;
   final bool browserLogin;
   final bool openSignup;
   final bool guest;

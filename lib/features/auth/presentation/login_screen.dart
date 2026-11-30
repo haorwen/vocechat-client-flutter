@@ -19,6 +19,7 @@ import '../data/auth_api.dart';
 import '../data/google_identity.dart';
 import '../data/passkey_api.dart';
 import '../data/passkey_platform.dart';
+import 'github_sign_in_view.dart';
 import 'magic_link_dialog.dart';
 
 class LoginScreen extends ConsumerStatefulWidget {
@@ -182,34 +183,53 @@ class _LoginScreenState extends ConsumerState<LoginScreen>
     }
   }
 
-  Future<void> _signInWithGoogle() async {
+  Future<void> _signInWithGoogle() {
+    final l = AppL10n.of(context);
+    return _signInWithProvider(
+      failure: l.authGoogleFailed,
+      authorize: (api, isCurrent) async {
+        final clientId = await api.googleServerClientId();
+        return isCurrent() ? GoogleIdentity.selectAccount(clientId) : null;
+      },
+      complete: (auth, token) => auth.loginWithGoogle(token),
+    );
+  }
+
+  Future<void> _signInWithGithub() {
+    final l = AppL10n.of(context);
+    return _signInWithProvider(
+      failure: l.authGithubFailed,
+      authorize: (api, isCurrent) async {
+        final request = await api.startGithubAuthorization();
+        if (!mounted || !isCurrent()) return null;
+        return showGithubSignIn(context, request);
+      },
+      complete: (auth, code) => auth.loginWithGithub(code),
+    );
+  }
+
+  Future<void> _signInWithProvider({
+    required String failure,
+    required Future<String?> Function(AuthApi, bool Function()) authorize,
+    required Future<void> Function(AuthController, String) complete,
+  }) async {
     if (_selectingCredential || ref.read(authControllerProvider).isLoading) {
       return;
     }
     final serverId = ref.read(serverStoreProvider).valueOrNull?.currentServerId;
     if (serverId == null) return;
-    final l = AppL10n.of(context);
+    bool isCurrent() =>
+        mounted &&
+        serverId == ref.read(serverStoreProvider).valueOrNull?.currentServerId;
+    final messenger = ScaffoldMessenger.of(context);
     setState(() => _selectingCredential = true);
     try {
-      final clientId = await ref.read(authApiProvider).googleServerClientId();
-      if (!mounted ||
-          serverId !=
-              ref.read(serverStoreProvider).valueOrNull?.currentServerId) {
-        return;
-      }
-      final idToken = await GoogleIdentity.selectAccount(clientId);
-      if (!mounted ||
-          idToken == null ||
-          serverId !=
-              ref.read(serverStoreProvider).valueOrNull?.currentServerId) {
-        return;
-      }
-      await ref.read(authControllerProvider.notifier).loginWithGoogle(idToken);
+      final credential = await authorize(ref.read(authApiProvider), isCurrent);
+      if (credential == null || !isCurrent()) return;
+      await complete(ref.read(authControllerProvider.notifier), credential);
     } catch (_) {
-      if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text(l.authGoogleFailed)),
-        );
+      if (isCurrent() && messenger.mounted) {
+        messenger.showSnackBar(SnackBar(content: Text(failure)));
       }
     } finally {
       if (mounted) setState(() => _selectingCredential = false);
@@ -493,6 +513,14 @@ class _LoginScreenState extends ConsumerState<LoginScreen>
                           icon: Icons.account_circle_outlined,
                           label: l.authGoogleSignIn,
                           onTap: _signInWithGoogle,
+                        ),
+                      if (methods?.github == true &&
+                          supportsGithubSignIn &&
+                          !isLoading)
+                        _TertiaryAction(
+                          icon: Icons.code,
+                          label: l.authGithubSignIn,
+                          onTap: _signInWithGithub,
                         ),
                       if (methods?.browserLogin == true && !isLoading)
                         _TertiaryAction(

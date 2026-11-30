@@ -1612,4 +1612,10 @@ class AppL10nJa extends AppL10n {
 
   @override
   String get authGoogleFailed => 'Google sign-in failed. Check the server and app’s Google configuration.';
+
+  @override
+  String get authGithubSignIn => 'Sign in with GitHub';
+
+  @override
+  String get authGithubFailed => 'GitHub sign-in could not finish. Close this page and try again.';
 }

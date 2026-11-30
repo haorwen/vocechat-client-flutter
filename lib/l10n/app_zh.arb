@@ -546,5 +546,7 @@
   "passkeysSetupUnavailable": "当前 App 平台暂时无法为此服务器创建通行密钥。",
   "passkeysPlatformFailed": "通行密钥操作失败。请检查服务器的 App 域名关联配置后重试。",
   "authGoogleSignIn": "使用 Google 登录",
-  "authGoogleFailed": "Google 登录失败。请检查服务器和 App 的 Google 登录配置。"
+  "authGoogleFailed": "Google 登录失败。请检查服务器和 App 的 Google 登录配置。",
+  "authGithubSignIn": "使用 GitHub 登录",
+  "authGithubFailed": "GitHub 登录未完成，请关闭此页面后重试。"
 }

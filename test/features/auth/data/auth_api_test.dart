@@ -168,6 +168,20 @@ void main() {
     expect(adapter.requests.single.extra[kSkipRefreshOn401], isTrue);
   });
 
+  test('GitHub OAuth code establishes an app session', () async {
+    final adapter = _LoginAdapter([200]);
+    final dio = Dio()..httpClientAdapter = adapter;
+    addTearDown(dio.close);
+
+    await AuthApi(dio).loginWithGithub('some-code', device: 'flutter');
+
+    expect(adapter.bodies.single, {
+      'credential': {'type': 'github', 'code': 'some-code'},
+      'device': 'flutter',
+    });
+    expect(adapter.requests.single.extra[kSkipRefreshOn401], isTrue);
+  });
+
   test('deleteCurrentAccount sends DELETE to the current-user endpoint',
       () async {
     final dio = Dio(BaseOptions(baseUrl: 'https://chat.example.com/api'));

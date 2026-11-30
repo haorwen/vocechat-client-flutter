@@ -695,5 +695,7 @@
   "passkeysSetupUnavailable": "This app platform cannot create passkeys for this server.",
   "passkeysPlatformFailed": "Passkey operation failed. Check the server’s app association and try again.",
   "authGoogleSignIn": "Sign in with Google",
-  "authGoogleFailed": "Google sign-in failed. Check the server and app’s Google configuration."
+  "authGoogleFailed": "Google sign-in failed. Check the server and app’s Google configuration.",
+  "authGithubSignIn": "Sign in with GitHub",
+  "authGithubFailed": "GitHub sign-in could not finish. Close this page and try again."
 }

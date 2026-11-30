@@ -1606,4 +1606,10 @@ class AppL10nZh extends AppL10n {
 
   @override
   String get authGoogleFailed => 'Google 登录失败。请检查服务器和 App 的 Google 登录配置。';
+
+  @override
+  String get authGithubSignIn => '使用 GitHub 登录';
+
+  @override
+  String get authGithubFailed => 'GitHub 登录未完成，请关闭此页面后重试。';
 }

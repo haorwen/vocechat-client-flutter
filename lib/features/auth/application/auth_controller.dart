@@ -557,6 +557,13 @@ class AuthController extends _$AuthController {
             deviceToken: deviceToken,
           ));
 
+  Future<void> loginWithGithub(String code) =>
+      _signIn((api, deviceToken) => api.loginWithGithub(
+            code,
+            device: 'flutter',
+            deviceToken: deviceToken,
+          ));
+
   Future<void> loginWithPasskey(
     String challengeId,
     Map<String, dynamic> assertion,
