@@ -550,6 +550,12 @@ class AuthController extends _$AuthController {
         ),
       );
 
+  Future<void> loginWithPasskey(
+    String challengeId,
+    Map<String, dynamic> assertion,
+  ) =>
+      _signIn((api, _) => api.loginWithPasskey(challengeId, assertion));
+
   Future<void> _signIn(
     Future<AuthResponse> Function(AuthApi, String?) authenticate, {
     String? serverUrl,

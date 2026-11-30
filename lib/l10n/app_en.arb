@@ -684,5 +684,14 @@
   "serverFilesLoadFailed": "Could not load server files.",
   "serverFilesEmpty": "No files on this page.",
   "@serverFilesPage": {"placeholders": {"page": {"type": "int"}}},
-  "@serverFilesLastDays": {"placeholders": {"days": {"type": "int"}}}
+  "@serverFilesLastDays": {"placeholders": {"days": {"type": "int"}}},
+  "passkeysTitle": "Passkeys",
+  "passkeysAdd": "Add passkey",
+  "passkeysEmpty": "No passkeys for this account.",
+  "passkeysName": "Passkey name",
+  "passkeysRemove": "Remove passkey",
+  "passkeysRemoveConfirm": "This passkey will no longer sign in to this account.",
+  "passkeysNoneForLogin": "No passkey found for this login.",
+  "passkeysSetupUnavailable": "This app platform cannot create passkeys for this server.",
+  "passkeysPlatformFailed": "Passkey operation failed. Check the server’s app association and try again."
 }

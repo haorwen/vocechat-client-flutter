@@ -19,6 +19,7 @@ import '../../../l10n/generated/app_localizations.dart';
 import '../../../shared/widgets/voce_avatar.dart';
 import '../../../shared/widgets/voce_dialog.dart';
 import '../../auth/application/auth_controller.dart';
+import '../../auth/data/auth_api.dart';
 import '../../auth/presentation/account_switcher_sheet.dart';
 import '../../channels/application/conversation_providers.dart';
 import '../../messages/data/message_cache.dart';
@@ -32,6 +33,7 @@ import '../application/server_version_provider.dart';
 import '../data/user_api.dart';
 import 'avo_settings_screen.dart';
 import 'font_size_settings_card.dart';
+import 'passkey_settings_card.dart';
 import 'server_files_screen.dart';
 
 // ---------------------------------------------------------------------------
@@ -958,6 +960,10 @@ class _MyAccountPaneState extends ConsumerState<_MyAccountPane> {
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         accountCard,
+        if (ref.watch(serverLoginOptionsProvider).valueOrNull?.passkey == true) ...[
+          const SizedBox(height: 16),
+          const PasskeySettingsCard(),
+        ],
         if (widget.uid != 1) ...[
           const SizedBox(height: 24),
           FilledButton.icon(

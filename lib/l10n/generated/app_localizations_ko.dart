@@ -1579,4 +1579,31 @@ class AppL10nKo extends AppL10n {
 
   @override
   String get serverFilesEmpty => 'No files on this page.';
+
+  @override
+  String get passkeysTitle => 'Passkeys';
+
+  @override
+  String get passkeysAdd => 'Add passkey';
+
+  @override
+  String get passkeysEmpty => 'No passkeys for this account.';
+
+  @override
+  String get passkeysName => 'Passkey name';
+
+  @override
+  String get passkeysRemove => 'Remove passkey';
+
+  @override
+  String get passkeysRemoveConfirm => 'This passkey will no longer sign in to this account.';
+
+  @override
+  String get passkeysNoneForLogin => 'No passkey found for this login.';
+
+  @override
+  String get passkeysSetupUnavailable => 'This app platform cannot create passkeys for this server.';
+
+  @override
+  String get passkeysPlatformFailed => 'Passkey operation failed. Check the server’s app association and try again.';
 }

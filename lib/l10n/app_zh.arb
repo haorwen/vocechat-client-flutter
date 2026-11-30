@@ -535,5 +535,14 @@
   "serverFilesForbidden": "仅服务器管理员可查看这些文件。",
   "serverFilesUnavailable": "当前服务器不支持浏览文件。",
   "serverFilesLoadFailed": "无法加载服务器文件。",
-  "serverFilesEmpty": "这一页没有文件。"
+  "serverFilesEmpty": "这一页没有文件。",
+  "passkeysTitle": "通行密钥",
+  "passkeysAdd": "添加通行密钥",
+  "passkeysEmpty": "此账户还没有通行密钥。",
+  "passkeysName": "通行密钥名称",
+  "passkeysRemove": "移除通行密钥",
+  "passkeysRemoveConfirm": "移除后，此通行密钥将无法登录该账户。",
+  "passkeysNoneForLogin": "没有找到可用于此次登录的通行密钥。",
+  "passkeysSetupUnavailable": "当前 App 平台暂时无法为此服务器创建通行密钥。",
+  "passkeysPlatformFailed": "通行密钥操作失败。请检查服务器的 App 域名关联配置后重试。"
 }

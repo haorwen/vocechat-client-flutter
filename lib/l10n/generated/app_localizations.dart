@@ -3070,6 +3070,60 @@ abstract class AppL10n {
   /// In en, this message translates to:
   /// **'No files on this page.'**
   String get serverFilesEmpty;
+
+  /// No description provided for @passkeysTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Passkeys'**
+  String get passkeysTitle;
+
+  /// No description provided for @passkeysAdd.
+  ///
+  /// In en, this message translates to:
+  /// **'Add passkey'**
+  String get passkeysAdd;
+
+  /// No description provided for @passkeysEmpty.
+  ///
+  /// In en, this message translates to:
+  /// **'No passkeys for this account.'**
+  String get passkeysEmpty;
+
+  /// No description provided for @passkeysName.
+  ///
+  /// In en, this message translates to:
+  /// **'Passkey name'**
+  String get passkeysName;
+
+  /// No description provided for @passkeysRemove.
+  ///
+  /// In en, this message translates to:
+  /// **'Remove passkey'**
+  String get passkeysRemove;
+
+  /// No description provided for @passkeysRemoveConfirm.
+  ///
+  /// In en, this message translates to:
+  /// **'This passkey will no longer sign in to this account.'**
+  String get passkeysRemoveConfirm;
+
+  /// No description provided for @passkeysNoneForLogin.
+  ///
+  /// In en, this message translates to:
+  /// **'No passkey found for this login.'**
+  String get passkeysNoneForLogin;
+
+  /// No description provided for @passkeysSetupUnavailable.
+  ///
+  /// In en, this message translates to:
+  /// **'This app platform cannot create passkeys for this server.'**
+  String get passkeysSetupUnavailable;
+
+  /// No description provided for @passkeysPlatformFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Passkey operation failed. Check the server’s app association and try again.'**
+  String get passkeysPlatformFailed;
 }
 
 class _AppL10nDelegate extends LocalizationsDelegate<AppL10n> {

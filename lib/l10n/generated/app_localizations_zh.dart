@@ -1573,4 +1573,31 @@ class AppL10nZh extends AppL10n {
 
   @override
   String get serverFilesEmpty => '这一页没有文件。';
+
+  @override
+  String get passkeysTitle => '通行密钥';
+
+  @override
+  String get passkeysAdd => '添加通行密钥';
+
+  @override
+  String get passkeysEmpty => '此账户还没有通行密钥。';
+
+  @override
+  String get passkeysName => '通行密钥名称';
+
+  @override
+  String get passkeysRemove => '移除通行密钥';
+
+  @override
+  String get passkeysRemoveConfirm => '移除后，此通行密钥将无法登录该账户。';
+
+  @override
+  String get passkeysNoneForLogin => '没有找到可用于此次登录的通行密钥。';
+
+  @override
+  String get passkeysSetupUnavailable => '当前 App 平台暂时无法为此服务器创建通行密钥。';
+
+  @override
+  String get passkeysPlatformFailed => '通行密钥操作失败。请检查服务器的 App 域名关联配置后重试。';
 }

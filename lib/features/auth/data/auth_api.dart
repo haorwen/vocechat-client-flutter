@@ -7,6 +7,7 @@ import 'package:riverpod_annotation/riverpod_annotation.dart';
 
 import '../../../core/network/dio_client.dart';
 import '../domain/auth_models.dart';
+import 'passkey_api.dart';
 
 part 'auth_api.g.dart';
 
@@ -50,6 +51,12 @@ class AuthApi {
         'device': device,
         if (deviceToken != null) 'device_token': deviceToken,
       });
+
+  Future<AuthResponse> loginWithPasskey(
+    String challengeId,
+    Map<String, dynamic> assertion,
+  ) =>
+      PasskeyApi(_dio).finishAuthentication(challengeId, assertion);
 
   Future<void> sendLoginMagicLink(String email) async {
     await _dio.post<String>(

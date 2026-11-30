@@ -16,6 +16,8 @@ import '../../../shared/utils/email_validator.dart';
 import '../../../shared/widgets/primary_button.dart';
 import '../application/auth_controller.dart';
 import '../data/auth_api.dart';
+import '../data/passkey_api.dart';
+import '../data/passkey_platform.dart';
 import 'magic_link_dialog.dart';
 
 class LoginScreen extends ConsumerStatefulWidget {
@@ -36,6 +38,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen>
   bool _credentialEdited = false;
   int _credentialLoad = 0;
   bool _signingInWithLink = false;
+  bool _requestingPasskey = false;
 
   @override
   void initState() {
@@ -102,7 +105,9 @@ class _LoginScreenState extends ConsumerState<LoginScreen>
   Future<void> _signIn() async {
     if (!(_formKey.currentState?.validate() ?? false)) return;
     // Ignore Enter-key submits while a login is already in flight.
-    if (ref.read(authControllerProvider).isLoading) return;
+    if (_requestingPasskey || ref.read(authControllerProvider).isLoading) {
+      return;
+    }
 
     // Navigation + error surfacing happen in the ref.listen below — doing it
     // here as well produced duplicate snackbars / double context.go.
@@ -129,6 +134,50 @@ class _LoginScreenState extends ConsumerState<LoginScreen>
       await ref.read(authControllerProvider.notifier).loginWithMagicLink(token);
     } finally {
       _signingInWithLink = false;
+    }
+  }
+
+  Future<void> _signInWithPasskey() async {
+    if (_requestingPasskey || ref.read(authControllerProvider).isLoading) {
+      return;
+    }
+    final serverId = ref.read(serverStoreProvider).valueOrNull?.currentServerId;
+    if (serverId == null) return;
+    final l = AppL10n.of(context);
+    final native = ref.read(passkeyPlatformProvider);
+    setState(() => _requestingPasskey = true);
+    try {
+      final email = _emailCtrl.text.trim();
+      final challenge = await ref.read(passkeyApiProvider).startAuthentication(
+            email: isValidEmail(email) ? email : '',
+          );
+      if (!mounted ||
+          serverId !=
+              ref.read(serverStoreProvider).valueOrNull?.currentServerId) {
+        return;
+      }
+      final assertion = await native.authenticate(challenge.publicKey);
+      if (!mounted ||
+          serverId !=
+              ref.read(serverStoreProvider).valueOrNull?.currentServerId) {
+        return;
+      }
+      await ref.read(authControllerProvider.notifier).loginWithPasskey(
+            challenge.id,
+            assertion,
+          );
+    } catch (error) {
+      if (!mounted ||
+          (error is PlatformException && error.code == 'cancelled')) {
+        return;
+      }
+      final status = error is DioException ? error.response?.statusCode : null;
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(
+        content: Text(
+            status == 404 ? l.passkeysNoneForLogin : l.passkeysPlatformFailed),
+      ));
+    } finally {
+      if (mounted) setState(() => _requestingPasskey = false);
     }
   }
 
@@ -236,8 +285,11 @@ class _LoginScreenState extends ConsumerState<LoginScreen>
       });
     }
 
-    final isLoading = ref.watch(authControllerProvider).isLoading;
+    final isLoading =
+        ref.watch(authControllerProvider).isLoading || _requestingPasskey;
     final methods = ref.watch(serverLoginOptionsProvider).asData?.value;
+    final nativePasskey = methods?.passkey == true &&
+        ref.watch(nativePasskeysAvailableProvider).valueOrNull == true;
 
     return Scaffold(
       body: SafeArea(
@@ -393,17 +445,16 @@ class _LoginScreenState extends ConsumerState<LoginScreen>
                           label: l.loginMagicLink,
                           onTap: _signInWithEmailLink,
                         ),
-                      if ((methods?.passkey == true ||
-                              methods?.browserLogin == true) &&
-                          !isLoading)
+                      if (nativePasskey && !isLoading)
                         _TertiaryAction(
-                          icon: methods?.passkey == true
-                              ? Icons.fingerprint
-                              : Icons.open_in_browser,
-                          label: methods?.passkey == true &&
-                                  methods?.browserLogin != true
-                              ? l.authPasskeyInBrowser
-                              : l.authSignInInBrowser,
+                          icon: Icons.fingerprint,
+                          label: l.loginPasskey,
+                          onTap: _signInWithPasskey,
+                        ),
+                      if (methods?.browserLogin == true && !isLoading)
+                        _TertiaryAction(
+                          icon: Icons.open_in_browser,
+                          label: l.authSignInInBrowser,
                           onTap: _openBrowserLogin,
                         ),
                       if (methods?.guest == true && !isLoading)
