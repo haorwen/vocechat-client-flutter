@@ -2,6 +2,9 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+// Passkeys are opt-in while native deployment is being verified.
+const passkeyReleaseEnabled = bool.fromEnvironment('VOCECHAT_ENABLE_PASSKEYS');
+
 final passkeyPlatformProvider = Provider<PasskeyPlatform>(
   (ref) => const PasskeyPlatform(),
 );

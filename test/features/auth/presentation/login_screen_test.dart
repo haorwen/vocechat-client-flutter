@@ -7,13 +7,21 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:vocechat_client/core/storage/secure_token_store.dart';
 import 'package:vocechat_client/core/storage/server_store.dart';
 import 'package:vocechat_client/features/auth/application/auth_controller.dart';
+import 'package:vocechat_client/features/auth/data/auth_api.dart';
+import 'package:vocechat_client/features/auth/data/passkey_platform.dart';
 import 'package:vocechat_client/features/auth/presentation/login_screen.dart';
 import 'package:vocechat_client/features/messages/application/message_dispatcher.dart';
 import 'package:vocechat_client/l10n/generated/app_localizations.dart';
 
 void main() {
-  Future<void> mount(WidgetTester tester, _Credentials credentials,
-      {AuthRestoreFailure? failure, _Auth? auth, String? kickReason}) async {
+  Future<void> mount(
+    WidgetTester tester,
+    _Credentials credentials, {
+    AuthRestoreFailure? failure,
+    _Auth? auth,
+    String? kickReason,
+    ServerLoginOptions? methods,
+  }) async {
     tester.view.physicalSize = const Size(450, 1100);
     tester.view.devicePixelRatio = 1;
     addTearDown(tester.view.resetPhysicalSize);
@@ -25,6 +33,10 @@ void main() {
         secureTokenStoreProvider('server').overrideWith((ref) => credentials),
         authRestoreFailureProvider.overrideWith((ref) => failure),
         kickReasonProvider.overrideWith(() => _KickReason(kickReason)),
+        if (methods != null) ...[
+          serverLoginOptionsProvider.overrideWith((ref) async => methods),
+          nativePasskeysAvailableProvider.overrideWith((ref) async => true),
+        ],
       ],
       child: const MaterialApp(
         locale: Locale('en'),
@@ -55,6 +67,31 @@ void main() {
       expect(tester.takeException(), isNull);
     });
   }
+
+  testWidgets('default builds show passkey as coming soon and disable it',
+      (tester) async {
+    await mount(tester, _Credentials(() async => null),
+        methods: const ServerLoginOptions(
+          magicLink: false,
+          passkey: true,
+          google: true,
+          github: true,
+          browserLogin: false,
+          openSignup: true,
+          guest: false,
+        ));
+
+    final button = tester.widget<TextButton>(find.ancestor(
+      of: find.text('Passkeys · Coming soon'),
+      matching: find.byWidgetPredicate((widget) => widget is TextButton),
+    ));
+    expect(button.onPressed, isNull);
+    expect(find.text('Sign in with passkey'), findsNothing);
+    expect(find.text('Sign in with Google'), findsOneWidget);
+    expect(find.text('Sign in with GitHub'), findsOneWidget);
+  },
+      skip: passkeyReleaseEnabled,
+      variant: TargetPlatformVariant.only(TargetPlatform.android));
 
   testWidgets('saved email/password and checkbox are restored on opening login',
       (tester) async {

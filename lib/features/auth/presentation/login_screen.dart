@@ -343,7 +343,8 @@ class _LoginScreenState extends ConsumerState<LoginScreen>
     final isLoading =
         ref.watch(authControllerProvider).isLoading || _selectingCredential;
     final methods = ref.watch(serverLoginOptionsProvider).asData?.value;
-    final nativePasskey = methods?.passkey == true &&
+    final nativePasskey = passkeyReleaseEnabled &&
+        methods?.passkey == true &&
         ref.watch(nativePasskeysAvailableProvider).valueOrNull == true;
 
     return Scaffold(
@@ -500,11 +501,15 @@ class _LoginScreenState extends ConsumerState<LoginScreen>
                           label: l.loginMagicLink,
                           onTap: _signInWithEmailLink,
                         ),
-                      if (nativePasskey && !isLoading)
+                      if (methods?.passkey == true)
                         _TertiaryAction(
                           icon: Icons.fingerprint,
-                          label: l.loginPasskey,
-                          onTap: _signInWithPasskey,
+                          label: nativePasskey
+                              ? l.loginPasskey
+                              : '${l.passkeysTitle} · ${l.comingSoon}',
+                          onTap: nativePasskey && !isLoading
+                              ? _signInWithPasskey
+                              : null,
                         ),
                       if (methods?.google == true &&
                           GoogleIdentity.isAvailable &&
@@ -595,7 +600,7 @@ String _loginErrorMessage(BuildContext context, Object error) {
 class _TertiaryAction {
   final IconData icon;
   final String label;
-  final VoidCallback onTap;
+  final VoidCallback? onTap;
   const _TertiaryAction(
       {required this.icon, required this.label, required this.onTap});
 }

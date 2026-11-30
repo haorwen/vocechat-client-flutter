@@ -117,6 +117,16 @@ class _PasskeySettingsCardState extends ConsumerState<PasskeySettingsCard> {
   @override
   Widget build(BuildContext context) {
     final l = AppL10n.of(context);
+    if (!passkeyReleaseEnabled) {
+      return Card(
+        child: ListTile(
+          leading: const Icon(Icons.fingerprint),
+          title: Text(l.passkeysTitle),
+          subtitle: Text(l.comingSoon),
+        ),
+      );
+    }
+
     final accountId = ref.watch(accountStoreProvider.select(
       (state) => state.valueOrNull?.currentAccountId,
     ));
