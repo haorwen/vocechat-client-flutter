@@ -1,3 +1,5 @@
+import 'dart:convert';
+
 import 'package:dio/dio.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
@@ -17,12 +19,14 @@ class ContactPolicy {
     this.searchEnabled = true,
     this.addEnabled = true,
     this.dmEnabled = true,
+    this.invitationsRestricted = true,
   });
 
   final bool verificationEnabled;
   final bool searchEnabled;
   final bool addEnabled;
   final bool dmEnabled;
+  final bool invitationsRestricted;
 }
 
 final contactPolicyProvider =
@@ -46,8 +50,22 @@ class ContactPolicyNotifier extends Notifier<ContactPolicy> {
           data['search_user_enable'] as bool? ?? previous.searchEnabled,
       addEnabled: data['add_friend_enable'] as bool? ?? previous.addEnabled,
       dmEnabled: data['dm_enable'] as bool? ?? previous.dmEnabled,
+      invitationsRestricted: initial || data['ext_settings'] != null
+          ? _onlyAdminsCanInvite(data['ext_settings'])
+          : previous.invitationsRestricted,
     );
   }
+}
+
+bool _onlyAdminsCanInvite(Object? value) {
+  if (value is String) {
+    try {
+      value = jsonDecode(value);
+    } on FormatException {
+      return false;
+    }
+  }
+  return value is Map && value['admin_only_can_invite'] == true;
 }
 
 class ContactRelationship {

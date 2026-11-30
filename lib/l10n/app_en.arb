@@ -628,6 +628,8 @@
   "contactsUserNotFound": "User not found",
   "contactsSearchDisabled": "This server has disabled user search.",
   "contactsSearchFailed": "Could not search for users. Try again.",
+  "contactsInvite": "Invite to server",
+  "contactsInviteFailed": "Could not create an invitation link.",
   "contactsRemove": "Remove contact",
   "contactsRemoveConfirm": "Remove this user from your contacts?",
   "contactsBlock": "Block",

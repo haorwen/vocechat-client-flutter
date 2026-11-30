@@ -1404,6 +1404,12 @@ class AppL10nFr extends AppL10n {
   String get contactsSearchFailed => 'Could not search for users. Try again.';
 
   @override
+  String get contactsInvite => 'Invite to server';
+
+  @override
+  String get contactsInviteFailed => 'Could not create an invitation link.';
+
+  @override
   String get contactsRemove => 'Remove contact';
 
   @override

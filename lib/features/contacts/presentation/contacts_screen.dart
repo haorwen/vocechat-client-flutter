@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/privacy/email_privacy_provider.dart';
@@ -9,6 +10,7 @@ import '../../../l10n/generated/app_localizations.dart';
 import '../../../shared/widgets/loading_capsule.dart';
 import '../../../shared/widgets/voce_avatar.dart';
 import '../../auth/application/auth_controller.dart';
+import '../../channels/data/group_api.dart';
 import '../../profile/presentation/user_profile_card.dart';
 import '../../profile/presentation/user_profile_actions.dart';
 import '../application/contact_actions.dart';
@@ -28,6 +30,60 @@ class _ContactsScreenState extends ConsumerState<ContactsScreen> {
   final _searchCtrl = TextEditingController();
   String _query = '';
   int? _selectedUid;
+  bool _creatingInvite = false;
+
+  Future<void> _invite() async {
+    final auth = ref.read(authControllerProvider).valueOrNull;
+    if (_creatingInvite ||
+        auth is! AuthStateAuthenticated ||
+        (!auth.user.isAdmin &&
+            ref.read(contactPolicyProvider).invitationsRestricted)) {
+      return;
+    }
+    final session = ref.read(emailPrivacyProvider).session;
+    final l = AppL10n.of(context);
+    setState(() => _creatingInvite = true);
+    try {
+      final link = await ref.read(groupApiProvider).createInviteLink();
+      if (!mounted || session != ref.read(emailPrivacyProvider).session) return;
+      final copy = await showDialog<bool>(
+        context: context,
+        builder: (dialogContext) => AlertDialog(
+          title: Text(l.contactsInvite),
+          content: SelectableText(link),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.of(dialogContext).pop(),
+              child: Text(l.actionClose),
+            ),
+            FilledButton(
+              onPressed: () => Navigator.of(dialogContext).pop(true),
+              child: Text(l.chatActionCopy),
+            ),
+          ],
+        ),
+      );
+      if (copy != true ||
+          !mounted ||
+          session != ref.read(emailPrivacyProvider).session) {
+        return;
+      }
+      await Clipboard.setData(ClipboardData(text: link));
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text(l.inviteLinkCopied)),
+        );
+      }
+    } catch (_) {
+      if (mounted && session == ref.read(emailPrivacyProvider).session) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text(l.contactsInviteFailed)),
+        );
+      }
+    } finally {
+      if (mounted) setState(() => _creatingInvite = false);
+    }
+  }
 
   @override
   void dispose() {
@@ -79,6 +135,9 @@ class _ContactsScreenState extends ConsumerState<ContactsScreen> {
               onSearch: policy.searchEnabled || isAdmin
                   ? () => showContactSearch(context)
                   : null,
+              showInvite: auth is AuthStateAuthenticated &&
+                  (isAdmin || !policy.invitationsRestricted),
+              onInvite: _creatingInvite ? null : _invite,
             ),
             Expanded(
               child: asyncContacts.when(
@@ -193,11 +252,15 @@ class _ContactsHeader extends StatelessWidget {
     required this.controller,
     required this.onChanged,
     required this.onSearch,
+    required this.showInvite,
+    required this.onInvite,
   });
 
   final TextEditingController controller;
   final ValueChanged<String> onChanged;
   final VoidCallback? onSearch;
+  final bool showInvite;
+  final VoidCallback? onInvite;
 
   @override
   Widget build(BuildContext context) {
@@ -251,6 +314,13 @@ class _ContactsHeader extends StatelessWidget {
                   size: 22, color: AppTokens.gray500),
               onPressed: onSearch,
               tooltip: l.contactsFindUser,
+            ),
+          if (showInvite)
+            IconButton(
+              icon: Icon(Icons.person_add_alt_1,
+                  size: 22, color: AppTokens.gray500),
+              onPressed: onInvite,
+              tooltip: l.contactsInvite,
             ),
         ],
       ),

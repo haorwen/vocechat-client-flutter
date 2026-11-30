@@ -481,6 +481,8 @@
   "contactsUserNotFound": "未找到该用户",
   "contactsSearchDisabled": "服务器已关闭用户搜索。",
   "contactsSearchFailed": "搜索用户失败，请重试。",
+  "contactsInvite": "邀请加入服务器",
+  "contactsInviteFailed": "无法创建邀请链接。",
   "contactsRemove": "移除联系人",
   "contactsRemoveConfirm": "要从联系人中移除该用户吗？",
   "contactsBlock": "拉黑",

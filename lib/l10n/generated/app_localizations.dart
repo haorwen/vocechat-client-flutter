@@ -2741,6 +2741,18 @@ abstract class AppL10n {
   /// **'Could not search for users. Try again.'**
   String get contactsSearchFailed;
 
+  /// No description provided for @contactsInvite.
+  ///
+  /// In en, this message translates to:
+  /// **'Invite to server'**
+  String get contactsInvite;
+
+  /// No description provided for @contactsInviteFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not create an invitation link.'**
+  String get contactsInviteFailed;
+
   /// No description provided for @contactsRemove.
   ///
   /// In en, this message translates to:

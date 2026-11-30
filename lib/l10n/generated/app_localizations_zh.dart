@@ -1404,6 +1404,12 @@ class AppL10nZh extends AppL10n {
   String get contactsSearchFailed => '搜索用户失败，请重试。';
 
   @override
+  String get contactsInvite => '邀请加入服务器';
+
+  @override
+  String get contactsInviteFailed => '无法创建邀请链接。';
+
+  @override
   String get contactsRemove => '移除联系人';
 
   @override
