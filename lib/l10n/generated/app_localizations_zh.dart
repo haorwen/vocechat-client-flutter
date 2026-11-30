@@ -1375,4 +1375,64 @@ class AppL10nZh extends AppL10n {
 
   @override
   String get backgroundBatteryVisited => '已点击设置，可开启常驻后台。部分手机无法准确检测，请在系统中确认已允许不受限制的电池使用。';
+
+  @override
+  String get contactsFindUser => '查找用户';
+
+  @override
+  String get contactsSearchByName => '按昵称搜索';
+
+  @override
+  String get contactsSearchByEmail => '按邮箱搜索';
+
+  @override
+  String get contactsSearchById => '按用户 ID 搜索';
+
+  @override
+  String get contactsSearchRequired => '请输入搜索内容';
+
+  @override
+  String get contactsSearchInvalidId => '请输入有效的用户 ID';
+
+  @override
+  String get contactsUserNotFound => '未找到该用户';
+
+  @override
+  String get contactsSearchDisabled => '服务器已关闭用户搜索。';
+
+  @override
+  String get contactsSearchFailed => '搜索用户失败，请重试。';
+
+  @override
+  String get contactsRemove => '移除联系人';
+
+  @override
+  String get contactsRemoveConfirm => '要从联系人中移除该用户吗？';
+
+  @override
+  String get contactsBlock => '拉黑';
+
+  @override
+  String get contactsBlockConfirm => '要屏蔽该用户的私信吗？';
+
+  @override
+  String get contactsUnblock => '解除拉黑';
+
+  @override
+  String get contactsEditRemark => '编辑联系人备注';
+
+  @override
+  String get contactsCopyEmail => '复制邮箱地址';
+
+  @override
+  String get contactsEmailCopied => '邮箱地址已复制';
+
+  @override
+  String get contactsAddDisabled => '服务器已关闭添加联系人。';
+
+  @override
+  String get contactsUpdateFailed => '更新联系人失败，请重试。';
+
+  @override
+  String get contactsUpdated => '联系人已更新';
 }

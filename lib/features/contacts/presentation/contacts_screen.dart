@@ -1,18 +1,21 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:go_router/go_router.dart';
 
+import '../../../core/privacy/email_privacy_provider.dart';
 import '../../../core/storage/server_store.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../core/utils/safe_text.dart';
 import '../../../l10n/generated/app_localizations.dart';
 import '../../../shared/widgets/loading_capsule.dart';
 import '../../../shared/widgets/voce_avatar.dart';
-import '../../channels/application/pending_chat_selection.dart';
+import '../../auth/application/auth_controller.dart';
 import '../../profile/presentation/user_profile_card.dart';
+import '../../profile/presentation/user_profile_actions.dart';
+import '../application/contact_actions.dart';
 import '../application/contacts_provider.dart';
 import '../application/presence_provider.dart';
 import '../application/user_directory_provider.dart';
+import 'contact_search_dialog.dart';
 
 class ContactsScreen extends ConsumerStatefulWidget {
   const ContactsScreen({super.key});
@@ -37,7 +40,26 @@ class _ContactsScreenState extends ConsumerState<ContactsScreen> {
     return LayoutBuilder(builder: (context, constraints) {
       final isWide = constraints.maxWidth >= 700;
       final l = AppL10n.of(context);
-      final asyncContacts = ref.watch(contactsProvider);
+      final directory = ref.watch(contactsProvider);
+      final privacy = ref.watch(emailPrivacyProvider);
+      final policy = ref.watch(contactPolicyProvider);
+      final auth = ref.watch(authControllerProvider).valueOrNull;
+      final isAdmin = auth is AuthStateAuthenticated && auth.user.isAdmin;
+      final remarks = ref.watch(contactRemarksProvider);
+      final asyncContacts = policy.verificationEnabled && !isAdmin
+          ? ref.watch(contactRelationshipsProvider).whenData((relationships) {
+              final contacts = {
+                for (final entry in relationships.values)
+                  if (entry.status == ContactStatus.added)
+                    entry.user.uid: entry.user,
+                for (final user
+                    in directory.valueOrNull ?? const <ContactInfo>[])
+                  if (user.isAdmin) user.uid: user,
+              };
+              return contacts.values.toList()
+                ..sort((a, b) => a.name.compareTo(b.name));
+            })
+          : directory;
 
       Widget listPanel = Container(
         width: isWide ? 268 : double.infinity,
@@ -54,6 +76,9 @@ class _ContactsScreenState extends ConsumerState<ContactsScreen> {
             _ContactsHeader(
               controller: _searchCtrl,
               onChanged: (v) => setState(() => _query = v),
+              onSearch: policy.searchEnabled || isAdmin
+                  ? () => showContactSearch(context)
+                  : null,
             ),
             Expanded(
               child: asyncContacts.when(
@@ -63,13 +88,18 @@ class _ContactsScreenState extends ConsumerState<ContactsScreen> {
                 error: (e, _) =>
                     Center(child: Text(safeText(l.errorPrefix(e.toString())))),
                 data: (allContacts) {
-                  final q = _query.toLowerCase();
+                  final q = _query.trim().toLowerCase();
                   final filtered = q.isEmpty
                       ? allContacts
                       : allContacts
                           .where((c) =>
                               c.name.toLowerCase().contains(q) ||
-                              c.email.toLowerCase().contains(q))
+                              (!privacy.redact &&
+                                  c.email.toLowerCase().contains(q)) ||
+                              (remarks[c.uid]?.toLowerCase().contains(q) ??
+                                  false) ||
+                              c.uid.toString() == q ||
+                              '#${c.uid}' == q)
                           .toList();
 
                   final bots = filtered.where((c) => c.bot).toList();
@@ -93,7 +123,7 @@ class _ContactsScreenState extends ConsumerState<ContactsScreen> {
                       if (bots.isNotEmpty) ...[
                         _SectionLabel(l.contactsSectionBot(bots.length)),
                         ...bots.map((c) => _ContactTile(
-                              contact: c,
+                              contact: privacy.redact ? c.withEmail(null) : c,
                               isBot: true,
                               isSelected: isWide && _selectedUid == c.uid,
                               onTap: () => _onContactTap(context, c, isWide),
@@ -104,7 +134,7 @@ class _ContactsScreenState extends ConsumerState<ContactsScreen> {
                         _SectionLabel(
                             l.contactsSectionContact(contacts.length)),
                         ...contacts.map((c) => _ContactTile(
-                              contact: c,
+                              contact: privacy.redact ? c.withEmail(null) : c,
                               isBot: false,
                               isSelected: isWide && _selectedUid == c.uid,
                               onTap: () => _onContactTap(context, c, isWide),
@@ -132,7 +162,12 @@ class _ContactsScreenState extends ConsumerState<ContactsScreen> {
           listPanel,
           Expanded(
             child: selectedContact != null
-                ? _ContactProfile(contact: selectedContact)
+                ? _ContactProfile(
+                    key: ValueKey(selectedContact.uid),
+                    contact: privacy.redact
+                        ? selectedContact.withEmail(null)
+                        : selectedContact,
+                  )
                 : const _ContactsEmptyState(),
           ),
         ],
@@ -144,7 +179,7 @@ class _ContactsScreenState extends ConsumerState<ContactsScreen> {
     if (isWide) {
       setState(() => _selectedUid = c.uid);
     } else {
-      context.go('/home/chat/u-${c.uid}');
+      showUserProfileOverlay(context, uid: c.uid);
     }
   }
 }
@@ -157,10 +192,12 @@ class _ContactsHeader extends StatelessWidget {
   const _ContactsHeader({
     required this.controller,
     required this.onChanged,
+    required this.onSearch,
   });
 
   final TextEditingController controller;
   final ValueChanged<String> onChanged;
+  final VoidCallback? onSearch;
 
   @override
   Widget build(BuildContext context) {
@@ -208,20 +245,13 @@ class _ContactsHeader extends StatelessWidget {
             ),
           ),
           const SizedBox(width: 4),
-          IconButton(
-            icon: Icon(Icons.person_add_alt_1,
-                size: 22, color: AppTokens.gray500),
-            onPressed: () {
-              ScaffoldMessenger.of(context).showSnackBar(
-                SnackBar(
-                  content: Text(l.comingSoon),
-                  duration: const Duration(seconds: 1),
-                  behavior: SnackBarBehavior.floating,
-                ),
-              );
-            },
-            tooltip: l.contactsAdd,
-          ),
+          if (onSearch != null)
+            IconButton(
+              icon: Icon(Icons.person_search_outlined,
+                  size: 22, color: AppTokens.gray500),
+              onPressed: onSearch,
+              tooltip: l.contactsFindUser,
+            ),
         ],
       ),
     );
@@ -284,10 +314,11 @@ class _ContactTile extends ConsumerWidget {
             ?.baseUrl ??
         '';
     String? avatarUrl;
-    final u = userDir[contact.uid];
-    if (u != null && (u.avatarUpdatedAt ?? 0) > 0 && baseUrl.isNotEmpty) {
+    final avatarTime =
+        userDir[contact.uid]?.avatarUpdatedAt ?? contact.avatarUpdatedAt ?? 0;
+    if (avatarTime > 0 && baseUrl.isNotEmpty) {
       avatarUrl =
-          '$baseUrl/api/resource/avatar?uid=${contact.uid}&t=${u.avatarUpdatedAt}';
+          '$baseUrl/api/resource/avatar?uid=${contact.uid}&t=$avatarTime';
     }
 
     final showStatus = ref.watch(showOnlineStatusProvider);
@@ -385,13 +416,12 @@ class _ContactTile extends ConsumerWidget {
 // ---------------------------------------------------------------------------
 
 class _ContactProfile extends ConsumerWidget {
-  const _ContactProfile({required this.contact});
+  const _ContactProfile({super.key, required this.contact});
 
   final ContactInfo contact;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final l = AppL10n.of(context);
     final userDir = ref.watch(userDirectoryProvider).valueOrNull ?? const {};
     final serverState = ref.watch(serverStoreProvider).valueOrNull;
     final baseUrl = serverState?.servers
@@ -399,12 +429,11 @@ class _ContactProfile extends ConsumerWidget {
             .firstOrNull
             ?.baseUrl ??
         '';
-    String? avatarUrl;
-    final u = userDir[contact.uid];
-    if (u != null && (u.avatarUpdatedAt ?? 0) > 0 && baseUrl.isNotEmpty) {
-      avatarUrl =
-          '$baseUrl/api/resource/avatar?uid=${contact.uid}&t=${u.avatarUpdatedAt}';
-    }
+    final avatarTime =
+        userDir[contact.uid]?.avatarUpdatedAt ?? contact.avatarUpdatedAt ?? 0;
+    final avatarUrl = avatarTime > 0 && baseUrl.isNotEmpty
+        ? '$baseUrl/api/resource/avatar?uid=${contact.uid}&t=$avatarTime'
+        : null;
 
     return Container(
       color: AppTokens.surface,
@@ -442,108 +471,10 @@ class _ContactProfile extends ConsumerWidget {
               ),
             ),
             const SizedBox(height: 24),
-            // Flexible actions: each caps at 128px but shrinks near the
-            // 700px two-pane breakpoint instead of overflowing the pane.
-            Row(
-              mainAxisAlignment: MainAxisAlignment.center,
-              children: [
-                Flexible(
-                  child: _ProfileAction(
-                    icon: Icons.chat_bubble_outline,
-                    label: l.contactsMessage,
-                    isPrimary: true,
-                    onTap: () {
-                      final width = MediaQuery.sizeOf(context).width;
-                      final isWide = width >= 700;
-                      if (isWide) {
-                        // Tell the chat list which conversation to select, then
-                        // switch to the home tab — the list's didChangeDependencies
-                        // picks up the request and renders the two-pane view.
-                        ref
-                            .read(pendingChatSelectionProvider.notifier)
-                            .request('u-${contact.uid}');
-                        context.go('/home');
-                      } else {
-                        context.go('/home/chat/u-${contact.uid}');
-                      }
-                    },
-                  ),
-                ),
-                const SizedBox(width: 8),
-                Flexible(
-                  child: _ProfileAction(
-                    icon: Icons.call_outlined,
-                    label: l.contactsCall,
-                    onTap: () => _showComingSoon(context),
-                  ),
-                ),
-                const SizedBox(width: 8),
-                Flexible(
-                  child: _ProfileAction(
-                    icon: Icons.more_horiz,
-                    label: l.actionMore,
-                    onTap: () => _showComingSoon(context),
-                  ),
-                ),
-              ],
-            ),
-          ],
-        ),
-      ),
-    );
-  }
-}
-
-void _showComingSoon(BuildContext context) {
-  ScaffoldMessenger.of(context).showSnackBar(
-    SnackBar(
-      content: Text(AppL10n.of(context).comingSoon),
-      duration: const Duration(seconds: 1),
-      behavior: SnackBarBehavior.floating,
-    ),
-  );
-}
-
-class _ProfileAction extends StatelessWidget {
-  const _ProfileAction({
-    required this.icon,
-    required this.label,
-    required this.onTap,
-    this.isPrimary = false,
-  });
-
-  final IconData icon;
-  final String label;
-  final VoidCallback onTap;
-  final bool isPrimary;
-
-  @override
-  Widget build(BuildContext context) {
-    return InkWell(
-      onTap: onTap,
-      borderRadius: BorderRadius.circular(8),
-      hoverColor: AppTokens.hover,
-      child: Container(
-        constraints: const BoxConstraints(maxWidth: 128, minWidth: 88),
-        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
-        decoration: BoxDecoration(
-          color: isPrimary ? AppTokens.gray50 : AppTokens.gray100,
-          borderRadius: BorderRadius.circular(8),
-        ),
-        child: Column(
-          children: [
-            Icon(icon, size: 24, color: AppTokens.gray500),
-            const SizedBox(height: 4),
-            Text(
-              label,
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-              style: TextStyle(
-                fontSize: 14,
-                fontWeight: FontWeight.w500,
-                color: AppTokens.gray500,
-                height: 20 / 14,
-              ),
+            UserProfileActions(
+              uid: contact.uid,
+              email: contact.email,
+              isAdmin: contact.isAdmin,
             ),
           ],
         ),

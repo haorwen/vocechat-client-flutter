@@ -2686,6 +2686,126 @@ abstract class AppL10n {
   /// In en, this message translates to:
   /// **'Settings reviewed; background mode can be enabled. Some phones cannot report this accurately. Please confirm unrestricted battery use in system settings.'**
   String get backgroundBatteryVisited;
+
+  /// No description provided for @contactsFindUser.
+  ///
+  /// In en, this message translates to:
+  /// **'Find a user'**
+  String get contactsFindUser;
+
+  /// No description provided for @contactsSearchByName.
+  ///
+  /// In en, this message translates to:
+  /// **'Search by name'**
+  String get contactsSearchByName;
+
+  /// No description provided for @contactsSearchByEmail.
+  ///
+  /// In en, this message translates to:
+  /// **'Search by email'**
+  String get contactsSearchByEmail;
+
+  /// No description provided for @contactsSearchById.
+  ///
+  /// In en, this message translates to:
+  /// **'Search by user ID'**
+  String get contactsSearchById;
+
+  /// No description provided for @contactsSearchRequired.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter a search term'**
+  String get contactsSearchRequired;
+
+  /// No description provided for @contactsSearchInvalidId.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter a valid user ID'**
+  String get contactsSearchInvalidId;
+
+  /// No description provided for @contactsUserNotFound.
+  ///
+  /// In en, this message translates to:
+  /// **'User not found'**
+  String get contactsUserNotFound;
+
+  /// No description provided for @contactsSearchDisabled.
+  ///
+  /// In en, this message translates to:
+  /// **'This server has disabled user search.'**
+  String get contactsSearchDisabled;
+
+  /// No description provided for @contactsSearchFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not search for users. Try again.'**
+  String get contactsSearchFailed;
+
+  /// No description provided for @contactsRemove.
+  ///
+  /// In en, this message translates to:
+  /// **'Remove contact'**
+  String get contactsRemove;
+
+  /// No description provided for @contactsRemoveConfirm.
+  ///
+  /// In en, this message translates to:
+  /// **'Remove this user from your contacts?'**
+  String get contactsRemoveConfirm;
+
+  /// No description provided for @contactsBlock.
+  ///
+  /// In en, this message translates to:
+  /// **'Block'**
+  String get contactsBlock;
+
+  /// No description provided for @contactsBlockConfirm.
+  ///
+  /// In en, this message translates to:
+  /// **'Block direct messages from this user?'**
+  String get contactsBlockConfirm;
+
+  /// No description provided for @contactsUnblock.
+  ///
+  /// In en, this message translates to:
+  /// **'Unblock'**
+  String get contactsUnblock;
+
+  /// No description provided for @contactsEditRemark.
+  ///
+  /// In en, this message translates to:
+  /// **'Edit contact note'**
+  String get contactsEditRemark;
+
+  /// No description provided for @contactsCopyEmail.
+  ///
+  /// In en, this message translates to:
+  /// **'Copy email address'**
+  String get contactsCopyEmail;
+
+  /// No description provided for @contactsEmailCopied.
+  ///
+  /// In en, this message translates to:
+  /// **'Email address copied'**
+  String get contactsEmailCopied;
+
+  /// No description provided for @contactsAddDisabled.
+  ///
+  /// In en, this message translates to:
+  /// **'This server has disabled adding contacts.'**
+  String get contactsAddDisabled;
+
+  /// No description provided for @contactsUpdateFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not update this contact. Try again.'**
+  String get contactsUpdateFailed;
+
+  /// No description provided for @contactsUpdated.
+  ///
+  /// In en, this message translates to:
+  /// **'Contact updated'**
+  String get contactsUpdated;
 }
 
 class _AppL10nDelegate extends LocalizationsDelegate<AppL10n> {

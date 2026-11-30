@@ -13,6 +13,7 @@ import '../../channels/application/muted_chats_provider.dart';
 import '../../channels/application/pinned_chats_provider.dart';
 import '../../channels/domain/pin_chat_models.dart';
 import '../../contacts/application/presence_provider.dart';
+import '../../contacts/application/contact_actions.dart';
 import '../../contacts/application/contacts_provider.dart';
 import '../../contacts/application/user_directory_provider.dart';
 import '../data/message_cache.dart';
@@ -52,6 +53,7 @@ class MessageDispatcher extends _$MessageDispatcher {
       next.whenData((event) {
         if (event is ChatEventConnectionOpened) {
           _initialConfig = true;
+          ref.read(contactRemarksProvider.notifier).reset();
           _pendingPersistence = _pendingPersistence.then((_) {
             _persistenceFailed = false;
           });
@@ -83,6 +85,9 @@ class MessageDispatcher extends _$MessageDispatcher {
         if (event is ChatEventReady) {
           // Clear broadcasts are transient; an offline device must validate
           // cached previews against server history when it reconnects.
+          if (ref.exists(contactRelationshipsProvider)) {
+            ref.invalidate(contactRelationshipsProvider);
+          }
           if (ref.exists(conversationsProvider)) {
             unawaited(ref.read(conversationsProvider.notifier).refresh());
           }
@@ -143,6 +148,10 @@ class MessageDispatcher extends _$MessageDispatcher {
                 event.data,
                 initial: _initialConfig,
               );
+          ref.read(contactPolicyProvider.notifier).applyConfig(
+                event.data,
+                initial: _initialConfig,
+              );
           _initialConfig = false;
           if (changed && ref.exists(authControllerProvider)) {
             unawaited(ref.read(authControllerProvider.notifier).refreshUser());
@@ -179,6 +188,11 @@ class MessageDispatcher extends _$MessageDispatcher {
           _applyReadIndexDelta(event.data);
           _applyMuteDelta(event.data);
           _applyBurnAfterReadDelta(event.data);
+          if (ref.exists(contactRelationshipsProvider) &&
+              (event.data.containsKey('add_contacts') ||
+                  event.data.containsKey('remove_contacts'))) {
+            ref.invalidate(contactRelationshipsProvider);
+          }
           return;
         }
         if (event is ChatEventKick) {
@@ -208,6 +222,16 @@ class MessageDispatcher extends _$MessageDispatcher {
         }
         if (event is ChatEventUnknown) {
           switch (event.type) {
+            case 'user_remark':
+              final data = _decode(event.raw);
+              final uid = (data?['contact_uid'] as num?)?.toInt();
+              if (uid != null) {
+                ref.read(contactRemarksProvider.notifier).apply(
+                      uid,
+                      data?['remark'] as String?,
+                    );
+              }
+              break;
             case 'pinned_message_updated':
               final data = _decode(event.raw);
               if (data != null) {

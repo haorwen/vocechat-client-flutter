@@ -1375,4 +1375,64 @@ class AppL10nRu extends AppL10n {
 
   @override
   String get backgroundBatteryVisited => 'Settings reviewed; background mode can be enabled. Some phones cannot report this accurately. Please confirm unrestricted battery use in system settings.';
+
+  @override
+  String get contactsFindUser => 'Find a user';
+
+  @override
+  String get contactsSearchByName => 'Search by name';
+
+  @override
+  String get contactsSearchByEmail => 'Search by email';
+
+  @override
+  String get contactsSearchById => 'Search by user ID';
+
+  @override
+  String get contactsSearchRequired => 'Enter a search term';
+
+  @override
+  String get contactsSearchInvalidId => 'Enter a valid user ID';
+
+  @override
+  String get contactsUserNotFound => 'User not found';
+
+  @override
+  String get contactsSearchDisabled => 'This server has disabled user search.';
+
+  @override
+  String get contactsSearchFailed => 'Could not search for users. Try again.';
+
+  @override
+  String get contactsRemove => 'Remove contact';
+
+  @override
+  String get contactsRemoveConfirm => 'Remove this user from your contacts?';
+
+  @override
+  String get contactsBlock => 'Block';
+
+  @override
+  String get contactsBlockConfirm => 'Block direct messages from this user?';
+
+  @override
+  String get contactsUnblock => 'Unblock';
+
+  @override
+  String get contactsEditRemark => 'Edit contact note';
+
+  @override
+  String get contactsCopyEmail => 'Copy email address';
+
+  @override
+  String get contactsEmailCopied => 'Email address copied';
+
+  @override
+  String get contactsAddDisabled => 'This server has disabled adding contacts.';
+
+  @override
+  String get contactsUpdateFailed => 'Could not update this contact. Try again.';
+
+  @override
+  String get contactsUpdated => 'Contact updated';
 }

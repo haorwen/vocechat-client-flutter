@@ -18,25 +18,37 @@ class ContactInfo {
     required this.name,
     String? email,
     this.isBot,
+    this.isAdmin = false,
+    this.avatarUpdatedAt,
   }) : email = email ?? '';
 
   final int uid;
   final String name;
   final String email;
   final bool? isBot;
+  final bool isAdmin;
+  final int? avatarUpdatedAt;
 
   // Older servers omit is_bot. Only the name is a stable fallback when
   // email is hidden; an explicit false always takes precedence.
   bool get bot => isBot ?? name.toLowerCase().contains('bot');
 
-  ContactInfo withEmail(String? email) =>
-      ContactInfo(uid: uid, name: name, email: email, isBot: isBot);
+  ContactInfo withEmail(String? email) => ContactInfo(
+        uid: uid,
+        name: name,
+        email: email,
+        isBot: isBot,
+        isAdmin: isAdmin,
+        avatarUpdatedAt: avatarUpdatedAt,
+      );
 
   factory ContactInfo.fromJson(Map<String, dynamic> j) => ContactInfo(
         uid: (j['uid'] as num).toInt(),
         name: j['name'] as String? ?? 'Unknown',
         email: j['email'] as String?,
         isBot: j['is_bot'] as bool?,
+        isAdmin: j['is_admin'] == true,
+        avatarUpdatedAt: (j['avatar_updated_at'] as num?)?.toInt(),
       );
 }
 
@@ -89,8 +101,9 @@ class Contacts extends _$Contacts {
     try {
       final response = await dio.get('/api/user');
       if (request != _request) return null;
-      if (ref.read(emailPrivacyProvider).revision != policy.revision)
+      if (ref.read(emailPrivacyProvider).revision != policy.revision) {
         return null;
+      }
       final users = (response.data as List)
           .map((u) => ContactInfo.fromJson(Map<String, dynamic>.from(u as Map)))
           .toList()
@@ -116,6 +129,8 @@ class Contacts extends _$Contacts {
             'name': contact.name,
             'email': contact.email,
             'is_bot': contact.isBot,
+            'is_admin': contact.isAdmin,
+            'avatar_updated_at': contact.avatarUpdatedAt,
             for (final entry in update.entries)
               if (!partial || entry.value != null) entry.key: entry.value,
           })
