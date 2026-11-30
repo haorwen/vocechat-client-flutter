@@ -201,6 +201,7 @@ class _ContactSearchDialogState extends ConsumerState<ContactSearchDialog> {
                   uid: result.uid,
                   email: privacy.redact ? null : result.email,
                   isAdmin: result.isAdmin,
+                  isBot: result.bot,
                   closeBeforeChat: true,
                 ),
               ],

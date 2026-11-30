@@ -12,6 +12,9 @@ import '../../../shared/widgets/voce_dialog.dart';
 import '../../auth/application/auth_controller.dart';
 import '../../channels/application/pending_chat_selection.dart';
 import '../../contacts/application/contact_actions.dart';
+import '../../messages/domain/message_models.dart';
+import '../../voice/application/voice_controller.dart';
+import '../../voice/presentation/voice_entry_button.dart';
 
 enum _ProfileAction { add, remove, block, unblock, copyEmail, remark }
 
@@ -20,12 +23,14 @@ class UserProfileActions extends ConsumerStatefulWidget {
     super.key,
     required this.uid,
     this.email,
+    this.isBot = false,
     this.isAdmin = false,
     this.closeBeforeChat = false,
   });
 
   final int uid;
   final String? email;
+  final bool isBot;
   final bool isAdmin;
   final bool closeBeforeChat;
 
@@ -46,6 +51,22 @@ class _UserProfileActionsState extends ConsumerState<UserProfileActions> {
       router.go('/home');
     } else {
       router.go('/home/chat/u-$uid');
+    }
+  }
+
+  Future<void> _startCall() async {
+    if (ref.read(voiceControllerProvider) != null) return;
+    final messenger = ScaffoldMessenger.of(context);
+    final failure = AppL10n.of(context).voiceStartFailed;
+    final call = ref.read(voiceControllerProvider.notifier);
+    final target = MessageTarget.user(uid: widget.uid);
+    _openChat();
+    try {
+      await call.join(target);
+    } catch (_) {
+      if (messenger.mounted) {
+        messenger.showSnackBar(SnackBar(content: Text(failure)));
+      }
     }
   }
 
@@ -159,6 +180,11 @@ class _UserProfileActionsState extends ConsumerState<UserProfileActions> {
     final canMessage =
         (policy.dmEnabled || auth.user.isAdmin || widget.isAdmin) &&
             status != ContactStatus.blocked;
+    final showCall = canMessage &&
+        !widget.isBot &&
+        isVoiceCallingSupported &&
+        ref.watch(agoraEnabledProvider).valueOrNull == true;
+    final busy = showCall && ref.watch(voiceControllerProvider) != null;
     final canAdd = status == null &&
         relationships.asData != null &&
         !relationships.isLoading &&
@@ -196,6 +222,12 @@ class _UserProfileActionsState extends ConsumerState<UserProfileActions> {
                 icon: const Icon(Icons.chat_bubble_outline, size: 16),
                 label: Text(l.contactsMessage),
                 onPressed: _openChat,
+              ),
+            if (showCall)
+              OutlinedButton.icon(
+                icon: const Icon(Icons.call_outlined, size: 16),
+                label: Text(l.contactsCall),
+                onPressed: busy ? null : _startCall,
               ),
             if (canAdd)
               OutlinedButton.icon(

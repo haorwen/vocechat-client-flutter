@@ -126,6 +126,7 @@ class _UserProfileCard extends ConsumerWidget {
             uid: uid,
             email: email,
             isAdmin: contact?.isAdmin ?? false,
+            isBot: contact?.bot ?? false,
             closeBeforeChat: true,
           ),
         ],

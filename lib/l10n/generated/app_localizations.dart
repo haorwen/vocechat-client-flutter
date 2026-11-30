@@ -2806,6 +2806,12 @@ abstract class AppL10n {
   /// In en, this message translates to:
   /// **'Contact updated'**
   String get contactsUpdated;
+
+  /// No description provided for @voiceStartFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not start the call.'**
+  String get voiceStartFailed;
 }
 
 class _AppL10nDelegate extends LocalizationsDelegate<AppL10n> {

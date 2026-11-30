@@ -21,7 +21,7 @@ class VoiceEntryButton extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     if (!isVoiceCallingSupported) return const SizedBox.shrink();
 
-    final enabledAsync = ref.watch(_agoraEnabledProvider);
+    final enabledAsync = ref.watch(agoraEnabledProvider);
     final enabled = enabledAsync.valueOrNull ?? false;
     if (!enabled) return const SizedBox.shrink();
 
@@ -40,9 +40,9 @@ class VoiceEntryButton extends ConsumerWidget {
   }
 }
 
-final _agoraEnabledProvider = FutureProvider<bool>((ref) async {
+final agoraEnabledProvider = FutureProvider<bool>((ref) async {
   try {
-    return await ref.read(agoraApiProvider).isEnabled();
+    return await ref.watch(agoraApiProvider).isEnabled();
   } catch (_) {
     return false;
   }

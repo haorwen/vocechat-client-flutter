@@ -1435,4 +1435,7 @@ class AppL10nZh extends AppL10n {
 
   @override
   String get contactsUpdated => '联系人已更新';
+
+  @override
+  String get voiceStartFailed => '无法发起通话。';
 }

@@ -638,5 +638,6 @@
   "contactsEmailCopied": "Email address copied",
   "contactsAddDisabled": "This server has disabled adding contacts.",
   "contactsUpdateFailed": "Could not update this contact. Try again.",
-  "contactsUpdated": "Contact updated"
+  "contactsUpdated": "Contact updated",
+  "voiceStartFailed": "Could not start the call."
 }

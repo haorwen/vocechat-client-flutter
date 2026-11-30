@@ -475,6 +475,7 @@ class _ContactProfile extends ConsumerWidget {
               uid: contact.uid,
               email: contact.email,
               isAdmin: contact.isAdmin,
+              isBot: contact.bot,
             ),
           ],
         ),

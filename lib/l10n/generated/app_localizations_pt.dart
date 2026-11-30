@@ -1435,4 +1435,7 @@ class AppL10nPt extends AppL10n {
 
   @override
   String get contactsUpdated => 'Contact updated';
+
+  @override
+  String get voiceStartFailed => 'Could not start the call.';
 }
