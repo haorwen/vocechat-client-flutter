@@ -1,6 +1,16 @@
 # VoceChat Changelog
 
-Changes since 0.3.29+29, through 0.3.38+38. Dates reflect version commits (UTC+8).
+Changes since 0.3.29+29, through 0.3.39+39. Dates reflect version commits (UTC+8).
+
+## 0.3.39 (2026-12-07)
+
+- Find people by name, email address, or user ID. Add or remove contacts, edit notes, block or unblock users, and copy visible email addresses.
+- Start voice calls directly from a contact's profile. Create and copy server invitation links from the Contacts screen.
+- Use email links to sign in, sign up without a password, or confirm an invited registration.
+- Sign in with Google in the Android app. Sign in with GitHub in the Android, iOS, and macOS apps. Some servers also let you sign in or browse as a guest on the web.
+- Choose when chat image and video previews load automatically. Use any network, Wi-Fi or Ethernet only, or tap to load each preview.
+- Choose whether to receive message notifications by email when your server offers them.
+- Server administrators can browse uploaded files in Settings → Storage, filter by channel, file type, or upload date, and preview or download files.
 
 ## 0.3.38 (2026-11-09)
 
