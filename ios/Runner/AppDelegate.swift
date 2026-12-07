@@ -9,9 +9,9 @@ import UIKit
     didFinishLaunchingWithOptions launchOptions: [UIApplication.LaunchOptionsKey: Any]?
   ) -> Bool {
     GeneratedPluginRegistrant.register(with: self)
-    let registrar = registrar(forPlugin: "VoceChatImageConversion")!
+    let imageConversionRegistrar = self.registrar(forPlugin: "VoceChatImageConversion")!
     let channel = FlutterMethodChannel(
-      name: "vocechat/image_conversion", binaryMessenger: registrar.messenger())
+      name: "vocechat/image_conversion", binaryMessenger: imageConversionRegistrar.messenger())
     channel.setMethodCallHandler { call, result in
       guard call.method == "heifToJpeg" else {
         result(FlutterMethodNotImplemented)
@@ -34,7 +34,7 @@ import UIKit
       }
     }
     if #available(iOS 16.0, *) {
-      let passkeyRegistrar = registrar(forPlugin: "VoceChatPasskeys")!
+      let passkeyRegistrar = self.registrar(forPlugin: "VoceChatPasskeys")!
       let passkeys = IOSPasskeyBridge(window: { [weak self] in self?.window })
       FlutterMethodChannel(name: "vocechat/passkey", binaryMessenger: passkeyRegistrar.messenger())
         .setMethodCallHandler(passkeys.handle)
